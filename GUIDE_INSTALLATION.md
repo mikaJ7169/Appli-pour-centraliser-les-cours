@@ -1,122 +1,191 @@
-# 📱💻 Guide d'installation — Appli centralisation cours
+# 📱💻 Guide d'installation de A à Z — Appli centralisation cours
 
-Application Android **et** PC (Windows/Mac/Linux) pour centraliser tes cours, ton emploi du temps,
-tes évaluations, tes rappels et tes projets d'alternance. Une seule base de code → les deux
-versions sont identiques.
-
-> **Résumé express**
-> - **PC** : installe Java 17, ouvre le projet dans Android Studio, tâche `:composeApp:run`.
-> - **Android** : même projet, bouton **Run ▶** sur ton téléphone.
-> - **Synchronisation des deux** : configure Firebase (5 min, gratuite) — sinon l'appli fonctionne
->   quand même en mode local.
+Ce guide part de zéro : aucune connaissance présumée. Suis les étapes dans l'ordre.
 
 ---
 
-## 1. Prérequis (une seule fois)
+## Étape 0 — Récupérer le projet depuis GitHub
 
-| Outil | Lien | Remarque |
-|---|---|---|
-| Android Studio (Hedgehog ou +) | developer.android.com/studio | Sert **aussi pour la version PC** |
-| JDK 17 | inclus avec Android Studio | Vérifie dans `File > Settings > Build Tools > Gradle` |
-| Un compte Google | — | Uniquement pour la synchro Firebase (optionnelle) |
+**Option A : télécharger le ZIP (le plus simple)**
+1. Ouvre https://github.com/mikaJ7169/Appli-pour-centraliser-les-cours dans ton navigateur.
+2. Bouton vert **`<> Code`** → **`Download ZIP`**.
+3. Décompresse le ZIP **complètement** (clic droit → Extraire tout) où tu veux, par exemple dans
+   `Documents`. Tu obtiens un dossier nommé **`Appli-pour-centraliser-les-cours-main`**.
+4. Renomme-le si tu veux (ex: `Appli-cours`) — peu importe, mais **garde tout son contenu intact**.
 
-1. Installe Android Studio et ouvre-le une première fois (il télécharge l'Android SDK).
-2. `git clone https://github.com/mikaJ7169/Appli-pour-centraliser-les-cours.git` (ou télécharge le ZIP du dépôt et décompresse-le).
-3. Dans Android Studio : **File > Open** → sélectionne le dossier du projet.
+**Option B : avec Git** (si tu l'as installé) :
+```
+git clone https://github.com/mikaJ7169/Appli-pour-centraliser-les-cours.git
+```
 
-La première synchronisation Gradle télécharge les dépendances (5 à 15 min selon ta connexion).
-C'est normal si ça prend du temps la première fois.
+À la fin de cette étape, tu dois avoir sur ton disque un dossier qui contient **exactement** :
 
----
+```
+Appli-pour-centraliser-les-cours/        ← LE dossier racine (il contient tout ce qui suit)
+│   gradlew                              ← script Linux/Mac
+│   gradlew.bat                          ← script Windows
+│   gradle.properties
+│   settings.gradle.kts                  ← IMPORTANT : ce fichier doit être ici
+│   README.md
+│   GUIDE_INSTALLATION.md                ← ce guide
+│
+├── gradle/
+│   └── wrapper/                          (gradle-wrapper.jar + .properties)
+├── composeApp/                          ← le module de l'application (code)
+│   ├── build.gradle.kts
+│   ├── google-services.example.json
+│   └── src/...
+└── desktop/
+    └── firebase.properties.example
+```
 
-## 2. Installation sur PC (Windows, Mac ou Linux)
-
-### Lancer l'application
-1. Ouvre le projet dans Android Studio et attends la fin de la synchro Gradle.
-2. Onglet **Gradle** (petit éléphant, à droite) → `composeApp` → `Tasks` → `desktop` →
-   double-clique sur **`run`**.
-   - Ou en terminal, à la racine du projet :
-     - Windows : `gradlew.bat :composeApp:run`
-     - Mac/Linux : `./gradlew :composeApp:run`
-3. La fenêtre de l'application s'ouvre sur ton PC. C'est tout ✅
-
-### Créer un installateur (optionnel)
-Pour avoir l'appli dans ton menu Démarrer / Applications sans Android Studio :
-- Gradle → `composeApp` → `Tasks` → `desktop` → **`packageDistributionForCurrentOS`**
-- L'installateur se trouve dans `composeApp/build/compose/binaries/`
-  (`.msi`/`.exe` sous Windows, `.dmg` sous Mac, `.deb` sous Linux).
-
----
-
-## 3. Installation sur Android
-
-1. Sur ton téléphone : **Paramètres > À propos > tape 7 fois sur « Numéro de build »** →
-   les options développeur s'activent → active le **débogage USB**.
-2. Branche le téléphone au PC en USB (accepte la demande de confiance sur l'écran du téléphone).
-3. Dans Android Studio, le téléphone apparaît dans la liste des appareils (barre du haut).
-4. Clique sur **Run ▶** (triangle vert).
-5. L'application s'installe et se lance sur ton téléphone ✅
-
-> Astuce : sans câble, tu peux aussi générer un APK
-> (`Tasks > android > assembleDebug`, fichier dans `composeApp/build/outputs/apk/debug/`)
-> et l'installer en l'ouvrant depuis ton téléphone (autorise « sources inconnues »).
+> ✅ **C'est CE dossier-là (`Appli-pour-centraliser-les-cours`) que tu ouvriras dans Android
+> Studio.** Pas `composeApp`, pas le ZIP lui-même : le dossier racine qui contient
+> `settings.gradle.kts`.
 
 ---
 
-## 4. Synchroniser PC et téléphone (Firebase, ~5 min, gratuit)
+## Étape 1 — Installer Android Studio (une seule fois)
 
-Sans cette étape, l'appli fonctionne en **mode local** (icône nuage barrée) : les données sont
-enregistrées sur chaque appareil séparément. Avec Firebase, tout est synchronisé via le cloud.
+1. Télécharge Android Studio : https://developer.android.com/studio
+2. Installe-le en laissant les options par défaut (il installe aussi l'Android SDK).
+3. Au premier lancement : assistant **Setup Wizard** → laisse tout par défaut → **Finish**.
+   (Il télécharge les composants du SDK, il faut Internet, compte 5-15 min.)
+4. Ferme l'écran « Welcome to Android Studio » quand il apparaît — on va ouvrir notre projet.
 
-### Étape 1 — Créer le projet Firebase
-1. Va sur [console.firebase.google.com](https://console.firebase.google.com/) → **Ajouter un projet**
-   → nomme-le (ex: `appli-cours`) → continue (Analytics non nécessaire).
+> Android Studio sert **aux deux versions** : l'appli Android ET l'appli PC.
 
-### Étape 2 — Activer les bases
-1. Menu **Firestore Database** → **Créer une base de données** → mode test → région Europe.
-2. Menu **Storage** → **Commencer** → mode test.
+---
 
-### Étape 3 — Côté Android
-1. Page d'accueil du projet → icône **Android** pour ajouter une app.
-2. Nom de package : **`com.mistral.studentcompanion`** (exactement, sans faute) → Enregistrer.
-3. Télécharge le fichier **`google-services.json`**.
-4. Place ce fichier dans le dossier **`composeApp/`** du projet (un modèle est fourni :
-   `composeApp/google-services.example.json`).
-5. Relance la synchro Gradle → Run ▶ sur le téléphone.
+## Étape 2 — Ouvrir le projet et lancer la synchronisation Gradle
 
-### Étape 4 — Côté PC
-1. Dans la console Firebase : **Paramètres du projet > Général > Vos applications** →
-   ajoute une application **Web** (icône `</>`) → copie sa **clé API**.
-2. À la racine du projet, copie `desktop/firebase.properties.example` en
-   `desktop/firebase.properties` et remplis :
+1. Sur l'écran d'accueil d'Android Studio, clique **`Open`** (ou menu **File > Open**).
+2. Navigue jusqu'au dossier **`Appli-pour-centraliser-les-cours`** (le dossier racine vu à
+   l'étape 0), **clique dessus UNE FOIS** pour le sélectionner (ne double-clique pas dessus —
+   le but est de le sélectionner, pas de l'ouvrir), puis clique **`OK`**.
+3. Si une fenêtre « Trust project? » apparaît → coche **Trust project**.
+4. En bas de la fenêtre, une barre de progression **« Gradle Sync »** apparaît. Attends qu'elle
+   se termine (5 à 15 min la toute première fois : Gradle télécharge Kotlin, Compose, Firebase…).
+   - ☕ Si un message propose « Download Gradle 8.7 » : accepte.
+   - ✅ C'est fini quand la barre disparaît sans message d'erreur rouge en bas.
+5. Si la fenêtre de Gradle n'est pas visible : bande latérale **droite** → icône **éléphant
+   (Gradle)** → déplie `Appli-pour-centraliser-les-cours > composeApp`.
+
+> ⚠️ À ce stade, une erreur `google-services.json not found` est **normale** : ce fichier se
+> configure à l'étape 4 (Firebase). S'il empêche la synchro, fais d'abord l'Étape 4-A puis
+> relance **File > Sync Project with Gradle Files** (icône 🔄 éléphant dans la barre du haut).
+
+---
+
+## Étape 3A — Installer l'application sur ton téléphone Android
+
+1. **Préparer le téléphone :**
+   1. `Paramètres > À propos du téléphone` → tape **7 fois** sur « Numéro de build »
+      (ou « Numéro de version »). Un message « Vous êtes développeur ! » apparaît.
+   2. `Paramètres > Système > Options pour développeurs` → active **Débogage USB**.
+2. **Brancher le téléphone :**
+   1. Connecte le téléphone au PC avec un câble USB (câble de données, pas charge seule).
+   2. Sur l'écran du téléphone, une popup « Autoriser le débogage USB ? » → **Autoriser**.
+3. **Lancer l'application :**
+   1. En haut d'Android Studio, une liste d'appareils affiche le nom de ton téléphone
+      (ex: « Galaxy S23 »). Sélectionne-le si ce n'est pas déjà fait.
+   2. Clique sur le triangle vert **`Run ▶`** (ou menu **Run > Run 'composeApp'**).
+   3. Android Studio compile, envoie l'appli sur le téléphone et la lance. ✅
+
+**Sans câble (optionnel) :**
+1. Gradle panel (droite) → `composeApp > Tasks > android > assembleDebug` (double-clic).
+2. L'APK est dans `composeApp/build/outputs/apk/debug/composeApp-debug.apk`.
+3. Envoie-le sur ton téléphone (Drive, mail…), ouvre-le, accepte « installer une app inconnue ».
+
+---
+
+## Étape 3B — Installer l'application sur PC (Windows/Mac/Linux)
+
+1. Android Studio ouvert sur le projet, va dans le **panneau Gradle** (côté droit, icône
+   éléphant → clique dessus s'il est replié).
+2. Déplie : `composeApp > Tasks > desktop`.
+3. **Double-clique sur `run`**.
+4. La fenêtre de l'application s'ouvre : c'est la même appli que sur le téléphone. ✅
+
+**Astuces PC :**
+- Tu peux aussi taper la commande dans le terminal d'Android Studio
+  (**View > Tool Windows > Terminal**) :
+  - Windows : `gradlew.bat :composeApp:run`
+  - Mac/Linux : `./gradlew :composeApp:run`
+- Pour créer un **installateur** (appli dans ton menu Démarrer, sans Android Studio) :
+  `composeApp > Tasks > desktop > packageDistributionForCurrentOS`.
+  Le fichier est ensuite dans `composeApp/build/compose/binaries/` :
+  `.msi` ou `.exe` (Windows), `.dmg` (Mac), `.deb` (Linux).
+
+---
+
+## Étape 4 — Synchroniser le téléphone et le PC (Firebase, ~5 min, gratuit, optionnel)
+
+> Sans cette étape, l'appli marche quand même en **mode local** : chaque appareil garde ses
+> propres données (une icône nuage barrée s'affiche sur la page d'accueil « Travail »).
+> Avec Firebase, tout est dans le cloud et synchronisé entre tes deux appareils.
+
+### 4-A — Sur Android Studio (côté téléphone)
+
+1. Va sur https://console.firebase.google.com → **« Ajouter un projet »** → nom : `appli-cours`
+   → continue → Google Analytics : **désactiver** → **Créer le projet**.
+2. Sur la page d'accueil du projet, clique l'icône **Android** (petit robot) pour ajouter une app.
+3. **« Nom du package Android »** : tape **exactement** `com.mistral.studentcompanion`
+   (copie-colle, sans faute) → **Enregistrer l'application**.
+4. Clique **« Télécharger google-services.json »**.
+5. **Place ce fichier dans le dossier `composeApp/` du projet** (à côté de
+   `build.gradle.kts`). Dans Android Studio tu peux le faire par glisser-déposer sur le
+   dossier `composeApp` dans l'arbre des fichiers (vue **Project**, gauche).
+6. Skip les étapes suivantes de la console, puis de retour dans Android Studio :
+   **File > Sync Project with Gradle Files**.
+
+### 4-B — Sur le PC
+
+1. Dans la console Firebase : rouvre le projet → **Paramètres du projet** (⚙️) >
+   onglet **Général** > section **Vos applications** → clique l'icône **Web `</>`** →
+   **Enregistrer l'app** → copie la **clé API** (elle commence par `AIza`).
+2. Dans le dossier du projet, ouvre `desktop/`, copie le fichier
+   `firebase.properties.example` et renomme la copie en **`firebase.properties`**.
+3. Ouvre `firebase.properties` avec un éditeur de texte et remplis :
    ```
-   projectId=appli-cours          ← l'ID de ton projet Firebase
-   apiKey=AIza...                 ← la clé API de l'application WEB
+   projectId=appli-cours
+   apiKey=AIza...ta-clé-web...
    storageBucket=appli-cours.appspot.com
    ```
-3. Relance `:composeApp:run` → l'icône nuage barrée disparaît : les données sont synchronisées ✅
+   - `projectId` : visible dans **Paramètres du projet** (ou l'URL de la console).
+   - `storageBucket` : `projectId` + `.appspot.com`.
+4. Redémarre l'appli PC (`run`) → l'icône nuage barrée a disparu → tout est synchronisé. ✅
 
-> ⚠️ Les deux fichiers (`google-services.json` et `firebase.properties`) sont ignorés par Git :
-> ils restent sur ta machine. Si tu changes d'ordinateur, recopie-les.
+### 4-C — Activer les bases (une fois, obligatoire pour la synchro)
+
+Dans la console Firebase :
+1. Menu **Firestore Database** → **Créer une base de données** → **Mode test** →
+   région **europe-west** → Activer.
+2. Menu **Storage** → **Commencer** → **Mode test** → Activer.
+
+> ⚠️ `google-services.json` et `firebase.properties` sont ignorés par Git (contenu privé).
+> Si tu changes d'ordinateur, il faudra les recopier. Ne les publie jamais.
 
 ---
 
-## 5. Premiers pas dans l'appli
+## Étape 5 — Premiers pas dans l'appli
 
 | Onglet | Que faire |
 |---|---|
-| **Travail** | `+` pour créer un projet d'alternance → ouvre-le → **Choisir la photo de couverture**, crée des dossiers, ajoute photos/vidéos/fichiers/notes/scans |
-| **Cours** | `+` pour créer une matière → ouvre-la → scanne tes polycopiés (OCR automatique), range par dossiers |
-| **Emploi du temps** | **📥 Importer .ics** depuis ton ENT/IUT : créneaux hebdo, événements, et détection automatique des **IE/contrôles/DS** (→ évaluations + rappels de révision) et des **RDV** (→ rappel 1 h avant) |
+| **Travail** | Bouton `+` → crée un projet d'alternance → ouvre-le → **« Choisir la photo de couverture »**, bouton **« + Dossier »** pour organiser, puis Scanner / Photo/Vidéo / Fichier / Note |
+| **Cours** | Bouton `+` → crée une matière → ouvre-la → scanne tes polycopiés (le texte est extrait automatiquement), range-les dans des dossiers |
+| **Emploi du temps** | **« 📥 Importer .ics »** : exporte ton EDT depuis ton ENT IUT → l'appli crée les créneaux, détecte les **IE/DS/contrôles/partiels** (→ évaluations + rappels de révision 7 j / 3 j / veille / 2 h avant) et les **RDV/rendez-vous** (→ rappel 1 h avant) |
 
 ---
 
-## 6. Problèmes fréquents
+## Dépannage
 
-| Symptôme | Solution |
+| Problème | Solution |
 |---|---|
-| Synchro Gradle bloque/échoue | Vérifie ta connexion ; `File > Invalidate Caches / Restart` ; vérifie que le JDK 17 est sélectionné dans les paramètres Gradle |
-| « Nuage barré » sur l'écran Cours | Firebase n'est pas configuré (voir section 4) ou `firebase.properties` est mal rempli |
-| La version PC ne voit pas les données du téléphone | Vérifie que `projectId` correspond **exactement** à l'ID de la console Firebase, et que Firestore/Storage sont créés |
-| L'appareil Android n'apparaît pas | Débogage USB activé ? Pilotes USB installés ? Essaie un autre câble (certains câbles ne font que la charge) |
-| Notification de rappel absente | Sur Android 13+, accepte la permission notifications demandée au premier lancement ; vérifie que la batterie ne « optimise » pas l'app |
+| « Which folder to open ? » — hésite | Le dossier qui contient `settings.gradle.kts` (racine), jamais `composeApp` |
+| Synchro Gradle échoue avec erreur `google-services` | Fais l'étape 4-A (placer `google-services.json` dans `composeApp/`) puis relance la synchro (icône 🔄 éléphant en haut) |
+| Synchro Gradle échoue autrement | `File > Invalidate Caches > Invalidate and Restart`, vérifie le JDK 17 : `File > Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK` |
+| Téléphone invisible dans la liste | Vérifie Débogage USB + accepte la popup sur le téléphone + essaye un autre câble/port |
+| Icône nuage barrée persiste sur PC | `desktop/firebase.properties` absent ou mal rempli (vérifie `projectId` = ID exact de la console) |
+| Le PC ne voit pas les données du téléphone | Vérifie que Firestore + Storage sont créés (étape 4-C) et que les deux apps pointent vers le **même** projet Firebase |
+| Pas de notifications de rappels (Android 13+) | Accepte la permission « Notifications » au premier lancement ; Paramètres > Applis > Student Companion > Notifications : activées |
