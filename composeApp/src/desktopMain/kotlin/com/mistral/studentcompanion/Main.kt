@@ -59,7 +59,7 @@ fun main() {
         ) {
             StudentCompanionTheme {
                 Column {
-                    TitleBar(state)
+                    TitleBar(state, onClose = ::exitApplication)
                     Box(Modifier.weight(1f)) {
                         App(viewModel)
                     }
@@ -70,14 +70,14 @@ fun main() {
 }
 
 @Composable
-private fun WindowScope.TitleBar(state: WindowState) {
+private fun WindowScope.TitleBar(state: WindowState, onClose: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        WindowDraggableArea(window = window, modifier = Modifier.weight(1f)) {
+        WindowDraggableArea(Modifier.weight(1f)) {
             Text(
                 "ALTEGO",
                 style = MaterialTheme.typography.labelMedium,
@@ -95,7 +95,7 @@ private fun WindowScope.TitleBar(state: WindowState) {
         }) {
             Icon(Icons.Filled.CropSquare, contentDescription = "Plein écran", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = ::exitApplication) {
+        IconButton(onClick = onClose) {
             Icon(Icons.Filled.Close, contentDescription = "Fermer", tint = Color(0xFFD9D9D9))
         }
     }
