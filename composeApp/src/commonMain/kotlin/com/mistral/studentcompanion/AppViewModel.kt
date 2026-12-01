@@ -1,6 +1,7 @@
 package com.mistral.studentcompanion
 
 import com.mistral.studentcompanion.data.Backend
+import com.mistral.studentcompanion.data.LocalFileBackend
 import com.mistral.studentcompanion.data.Course
 import com.mistral.studentcompanion.data.CourseDocument
 import com.mistral.studentcompanion.data.Exam

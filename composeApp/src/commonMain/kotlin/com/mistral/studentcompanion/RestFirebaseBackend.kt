@@ -112,17 +112,3 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
 
     private val counter = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
     override suspend fun nextId(): Long = counter.incrementAndGet()
-
-    companion object {
-        fun createOrNull(): RestFirebaseBackend? {
-            val config = File(System.getProperty("user.home"), ".student-companion/firebase.properties")
-            val localConfig = File("desktop/firebase.properties")
-            val file = when {
-                config.exists() -> config
-                localConfig.exists() -> localConfig
-                else -> return null
-            }
-            return runCatching { RestFirebaseBackend(file) }.getOrNull()
-        }
-    }
-}

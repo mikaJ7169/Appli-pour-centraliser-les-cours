@@ -59,10 +59,10 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
     val folders = items.map { it.folder }.distinct()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Box(Modifier.fillMaxWidth()) {
-            if (period?.coverUrl?.isNotBlank() == true) {
+        period?.let { p -> Box(Modifier.fillMaxWidth()) {
+            if (p.coverUrl.isNotBlank()) {
                 RemoteImage(
-                    url = period.coverUrl,
+                    url = p.coverUrl,
                     contentDescription = "Photo de couverture",
                     modifier = Modifier.matchParentSize()
                 )
@@ -77,12 +77,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
             }
             Column(Modifier.align(Alignment.BottomStart)) {
                 Text("PROJET", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Text(period.title, style = MaterialTheme.typography.displaySmall)
+                Text(p.title, style = MaterialTheme.typography.displaySmall)
                 Text(
                     listOfNotNull(
-                        period.company.ifBlank { null },
-                        if (period.startDate > 0) "du ${formatDateShort(period.startDate)}" +
-                            if (period.endDate > 0) " au ${formatDateShort(period.endDate)}" else "" else null
+                        p.company.ifBlank { null },
+                        if (p.startDate > 0) "du ${formatDateShort(p.startDate)}" +
+                            if (p.endDate > 0) " au ${formatDateShort(p.endDate)}" else "" else null
                     ).joinToString(" · ").ifBlank { " " },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
