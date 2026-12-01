@@ -10,6 +10,8 @@ data class Course(
 data class CourseDocument(
     val id: Long = 0,
     val courseId: Long,
+    val kind: String = "doc",
+    val folder: String = "Général",
     val title: String,
     val fileUrl: String = "",
     val ocrText: String = "",
@@ -61,6 +63,7 @@ data class WorkItem(
     val id: Long = 0,
     val periodId: Long,
     val kind: String,
+    val folder: String = "Général",
     val title: String,
     val fileUrl: String = "",
     val text: String = "",

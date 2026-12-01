@@ -3,8 +3,10 @@ package com.mistral.studentcompanion.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,24 +47,27 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     val slots by viewModel.schedule.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val oneOff by viewModel.oneOffEvents.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
+    var showAddSlot by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAdd = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Ajouter un créneau")
+            if (section == "creneaux") {
+                FloatingActionButton(onClick = { showAddSlot = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Ajouter un créneau")
+                }
             }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Emploi du temps", style = MaterialTheme.typography.titleLarge)
+                Text("Mon emploi du temps", style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = {
                     viewModel.files.pickFile { bytes, _ ->
-                        viewModel.importIcs(bytes) { s, e, ie ->
-                            importStatus = "Import : $s créneaux hebdo, $e événements ponctuels, " +
-                                "$ie évaluation(s) détectée(s) (IE) avec rappels de révision."
+                        viewModel.importIcs(bytes) { s, e, ie, rdv ->
+                            importStatus = "Import : $s créneaux, $e événements, " +
+                                "$ie évaluation(s) IE, $rdv rendez-vous détecté(s)."
                         }
                     }
                 }) { Text("📥 Importer .ics") }
@@ -69,45 +75,98 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             importStatus?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-            if (oneOff.isNotEmpty()) {
-                Text("Prochains événements", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                oneOff.filter { it.timestamp >= System.currentTimeMillis() }.take(5).forEach { event ->
-                    Text(
-                        "• ${event.title} — ${formatTimestamp(event.timestamp)}" +
-                            if (event.room.isNotBlank()) " (${event.room})" else "",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "creneaux" to "Créneaux",
+                    "evenements" to "Événements",
+                    "evaluations" to "Évaluations",
+                    "rappels" to "Rappels"
+                ).forEach { (key, label) ->
+                    FilterChip(selected = section == key, onClick = { section = key }, label = { Text(label) })
                 }
             }
-            if (slots.isEmpty()) {
-                Text("Aucun créneau. Ajoute tes heures de cours avec le bouton + ou importe ton EDT en .ics depuis ton ENT/IUT.")
+            Spacer(Modifier.height(12.dp))
+
+            when (section) {
+                "creneaux" -> SlotsSection(viewModel, slots, courses)
+                "evenements" -> EventsSection(viewModel, oneOff)
+                "evaluations" -> ExamsSection(viewModel)
+                "rappels" -> RemindersSection(viewModel)
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(dayNames.withIndex().toList()) { (dayIndex, dayName) ->
-                    val daySlots = slots.filter { it.dayOfWeek == dayIndex }.sortedBy { it.startMinutes }
-                    if (daySlots.isNotEmpty()) {
-                        Column {
-                            Text(dayName, style = MaterialTheme.typography.titleMedium)
-                            daySlots.forEach { slot ->
-                                val course = courses.firstOrNull { it.id == slot.courseId }
-                                SlotRow(slot, course?.name ?: "?") { viewModel.deleteScheduleSlot(slot) }
-                            }
-                        }
+        }
+    }
+
+    if (showAddSlot) {
+        AddSlotDialog(
+            courseNames = courses.map { it.id to it.name },
+            onDismiss = { showAddSlot = false },
+            onConfirm = { slot ->
+                viewModel.addScheduleSlot(slot)
+                showAddSlot = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun SlotsSection(
+    viewModel: AppViewModel,
+    slots: List<ScheduleSlot>,
+    courses: List<com.mistral.studentcompanion.data.Course>
+) {
+    if (slots.isEmpty()) {
+        Text("Aucun créneau. Ajoute tes heures de cours avec le bouton + ou importe ton EDT en .ics depuis ton ENT/IUT.")
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(dayNames.withIndex().toList()) { (dayIndex, dayName) ->
+            val daySlots = slots.filter { it.dayOfWeek == dayIndex }.sortedBy { it.startMinutes }
+            if (daySlots.isNotEmpty()) {
+                Column {
+                    Text(dayName, style = MaterialTheme.typography.titleMedium)
+                    daySlots.forEach { slot ->
+                        val course = courses.firstOrNull { it.id == slot.courseId }
+                        SlotRow(slot, course?.name ?: "?") { viewModel.deleteScheduleSlot(slot) }
                     }
                 }
             }
         }
     }
+}
 
-    if (showAdd) {
-        AddSlotDialog(
-            courseNames = courses.map { it.id to it.name },
-            onDismiss = { showAdd = false },
-            onConfirm = { slot ->
-                viewModel.addScheduleSlot(slot)
-                showAdd = false
+@Composable
+private fun EventsSection(
+    viewModel: AppViewModel,
+    events: List<com.mistral.studentcompanion.data.OneOffEvent>
+) {
+    val now = System.currentTimeMillis()
+    val upcoming = events.filter { it.timestamp >= now }.sortedBy { it.timestamp }
+    if (upcoming.isEmpty()) {
+        Text("Aucun événement ponctuel. Ceux de ton .ics apparaissent ici (hors IE et rendez-vous).")
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(upcoming, key = { it.id }) { event ->
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(event.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            formatTimestamp(event.timestamp) +
+                                if (event.room.isNotBlank()) " · ${event.room}" else "",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    IconButton(onClick = { viewModel.deleteEvent(event) }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                    }
+                }
             }
-        )
+        }
     }
 }
 
@@ -143,8 +202,8 @@ private fun AddSlotDialog(
     if (courseNames.isEmpty()) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Aucun cours") },
-            text = { Text("Crée d'abord un cours dans l'onglet Cours.") },
+            title = { Text("Aucune matière") },
+            text = { Text("Crée d'abord une matière dans l'onglet Cours.") },
             confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
         )
         return
@@ -161,7 +220,7 @@ private fun AddSlotDialog(
         title = { Text("Nouveau créneau") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cours : ${courseNames.first { it.first == courseId }.second}")
+                Text("Matière : ${courseNames.first { it.first == courseId }.second}")
                 Row {
                     TextButton(onClick = {
                         val idx = courseNames.indexOfFirst { it.first == courseId }

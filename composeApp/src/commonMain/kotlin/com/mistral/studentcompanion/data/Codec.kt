@@ -17,7 +17,8 @@ fun entityToMap(value: Any): Map<String, Any?> = when (value) {
         "id" to value.id, "name" to value.name, "teacher" to value.teacher, "color" to value.color
     )
     is CourseDocument -> mapOf(
-        "id" to value.id, "courseId" to value.courseId, "title" to value.title,
+        "id" to value.id, "courseId" to value.courseId, "kind" to value.kind,
+        "folder" to value.folder, "title" to value.title,
         "fileUrl" to value.fileUrl, "ocrText" to value.ocrText, "createdAt" to value.createdAt
     )
     is ScheduleSlot -> mapOf(
@@ -42,8 +43,8 @@ fun entityToMap(value: Any): Map<String, Any?> = when (value) {
     )
     is WorkItem -> mapOf(
         "id" to value.id, "periodId" to value.periodId, "kind" to value.kind,
-        "title" to value.title, "fileUrl" to value.fileUrl, "text" to value.text,
-        "createdAt" to value.createdAt
+        "folder" to value.folder, "title" to value.title, "fileUrl" to value.fileUrl,
+        "text" to value.text, "createdAt" to value.createdAt
     )
     else -> emptyMap()
 }
@@ -58,6 +59,8 @@ fun courseFromMap(m: Map<String, Any?>) = Course(
 fun documentFromMap(m: Map<String, Any?>) = CourseDocument(
     id = m["id"] as? Long ?: 0L,
     courseId = m["courseId"] as? Long ?: 0L,
+    kind = m["kind"] as? String ?: "doc",
+    folder = m["folder"] as? String ?: "Général",
     title = m["title"] as? String ?: "",
     fileUrl = m["fileUrl"] as? String ?: "",
     ocrText = m["ocrText"] as? String ?: "",
@@ -109,6 +112,7 @@ fun workItemFromMap(m: Map<String, Any?>) = WorkItem(
     id = m["id"] as? Long ?: 0L,
     periodId = m["periodId"] as? Long ?: 0L,
     kind = m["kind"] as? String ?: "note",
+    folder = m["folder"] as? String ?: "Général",
     title = m["title"] as? String ?: "",
     fileUrl = m["fileUrl"] as? String ?: "",
     text = m["text"] as? String ?: "",

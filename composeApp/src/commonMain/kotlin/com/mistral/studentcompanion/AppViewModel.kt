@@ -125,17 +125,12 @@ class AppViewModel(
         _courses.value = listOf(saved) + _courses.value
     }
 
-    fun deleteDocument(document: CourseDocument) = scope.launch {
-        remove(document)
-        _documents.value = _documents.value.filter { it.id != document.id }
-    }
-
     fun deleteCourse(course: Course) = scope.launch {
         remove(course)
         _courses.value = _courses.value.filter { it.id != course.id }
     }
 
-    fun scanCourse(course: Course, bytes: ByteArray?) = scope.launch {
+    fun scanCourse(course: Course, folder: String, bytes: ByteArray?) = scope.launch {
         if (bytes == null) return@launch
         _scanning.value = true
         try {
@@ -144,6 +139,8 @@ class AppViewModel(
             put(
                 CourseDocument(
                     courseId = course.id,
+                    kind = "doc",
+                    folder = folder,
                     title = "Scan ${formatNowShort()}",
                     fileUrl = url,
                     ocrText = text
@@ -155,7 +152,73 @@ class AppViewModel(
         }
     }
 
-    fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int) -> Unit) = scope.launch {
+    fun attachCourseMedia(course: Course, folder: String, bytes: ByteArray?, isVideo: Boolean) = scope.launch {
+        if (bytes == null) return@launch
+        val kind = if (isVideo) "video" else "photo"
+        val url = backend.uploadFile("course_${System.currentTimeMillis()}.${if (isVideo) "mp4" else "jpg"}", bytes)
+        val saved = put(
+            CourseDocument(
+                courseId = course.id,
+                kind = kind,
+                folder = folder,
+                title = if (isVideo) "Vidéo" else "Photo",
+                fileUrl = url
+            )
+        ) as CourseDocument
+        _documents.value = listOf(saved) + _documents.value
+    }
+
+    fun attachCourseFile(course: Course, folder: String, bytes: ByteArray?, fileName: String?) = scope.launch {
+        if (bytes == null) return@launch
+        val ext = fileName?.substringAfterLast('.', "bin") ?: "bin"
+        val url = backend.uploadFile("course_${System.currentTimeMillis()}.$ext", bytes)
+        val saved = put(
+            CourseDocument(
+                courseId = course.id,
+                kind = "file",
+                folder = folder,
+                title = fileName ?: "Fichier",
+                fileUrl = url
+            )
+        ) as CourseDocument
+        _documents.value = listOf(saved) + _documents.value
+    }
+
+    fun addCourseItem(
+        course: Course,
+        kind: String,
+        folder: String,
+        title: String,
+        url: String,
+        text: String = ""
+    ) = scope.launch {
+        val saved = put(
+            CourseDocument(
+                courseId = course.id,
+                kind = kind,
+                folder = folder,
+                title = title,
+                fileUrl = url,
+                ocrText = text
+            )
+        ) as CourseDocument
+        _documents.value = listOf(saved) + _documents.value
+    }
+
+    fun deleteCourseDocument(document: CourseDocument) = scope.launch {
+        remove(document)
+        _documents.value = _documents.value.filter { it.id != document.id }
+    }
+
+    fun mergeCourseFolder(courseId: Long, folder: String) = scope.launch {
+        val docs = _documents.value.filter { it.courseId == courseId && it.folder == folder }
+        for (doc in docs) {
+            put(doc.copy(folder = "Général"))
+        }
+        refresh()
+    }
+
+    fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int, rdvs: Int) -> Unit) = scope.launch {
         if (bytes == null) return@launch
         val result = IcsParser.parse(String(bytes))
         val byName = _courses.value.associate { it.name to it.id }.toMutableMap()
@@ -177,32 +240,63 @@ class AppViewModel(
                 )
             )
         }
+        var rdvCount = 0
         for (event in result.oneOffEvents) {
-            val isExam = event.title.contains("IE", ignoreCase = true)
-            if (isExam) {
-                val courseName = event.title
-                    .replace(Regex("\\bIE\\b", RegexOption.IGNORE_CASE), "")
-                    .replace(Regex("[-–:;,]+"), " ")
-                    .replace(Regex("\\s+"), " ")
-                    .trim()
-                    .ifBlank { "Évaluations" }
-                val courseId = courseIdFor(courseName)
-                val exam = Exam(
-                    courseId = courseId,
-                    title = event.title,
-                    timestamp = event.timestamp,
-                    room = event.room
-                )
-                val saved = put(exam) as Exam
-                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
-                examCount++
-            } else {
-                put(event)
+            val detected = detectKeywords(event.title)
+            when {
+                detected.isExam -> {
+                    val courseName = detected.cleaned.ifBlank { "Évaluations" }
+                    val courseId = courseIdFor(courseName)
+                    val exam = Exam(
+                        courseId = courseId,
+                        title = event.title,
+                        timestamp = event.timestamp,
+                        room = event.room
+                    )
+                    val saved = put(exam) as Exam
+                    _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                    ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                    examCount++
+                }
+                detected.isRdv -> {
+                    put(event)
+                    addReminderInternal(
+                        Reminder(
+                            title = "RDV : ${detected.cleaned.ifBlank { event.title }}",
+                            message = "Rendez-vous le ${formatTimestamp(event.timestamp)}" +
+                                if (event.room.isNotBlank()) " (${event.room})" else "",
+                            timestamp = (event.timestamp - 60 * 60 * 1000L).coerceAtLeast(System.currentTimeMillis() + 60000L)
+                        )
+                    )
+                    rdvCount++
+                }
+                else -> put(event)
             }
         }
         refresh()
-        onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount, examCount)
+        onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
+    }
+
+    data class Detected(val isExam: Boolean, val isRdv: Boolean, val cleaned: String)
+
+    private fun detectKeywords(title: String): Detected {
+        val norm = java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFD)
+            .replace("\\p{M}+".toRegex(), "")
+            .lowercase()
+        val tokens = norm.split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }.toMutableSet()
+        val examTokens = setOf("ie", "ds", "cc", "partiel", "examen", "controle", "interrogation", "interro", "evaluation", "devoir")
+        val isExam = tokens.any { it in examTokens } || norm.contains("devoir surveille") || norm.contains("controle continu")
+        val isRdv = "rdv" in tokens || norm.replace("[^a-z ]".toRegex(), " ").contains("rendez vous") || norm.contains("rendezvous")
+        val cleaned = title.split(Regex("\\bIE\\b", RegexOption.IGNORE_CASE)).joinToString(" ")
+            .replace(Regex("[-–:;,]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return Detected(isExam, isRdv, cleaned)
+    }
+
+    fun deleteEvent(event: OneOffEvent) = scope.launch {
+        remove(event)
+        _oneOffEvents.value = _oneOffEvents.value.filter { it.id != event.id }
     }
 
     fun addScheduleSlot(slot: ScheduleSlot) = scope.launch {
@@ -221,6 +315,19 @@ class AppViewModel(
         ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
     }
 
+    fun updateExam(updated: Exam) = scope.launch {
+        remove(updated)
+        put(updated)
+        _exams.value = _exams.value.filter { it.id != updated.id } + updated
+        _exams.value = _exams.value.sortedBy { it.timestamp }
+        _reminders.value.filter { it.examId == updated.id }.forEach { notifier.cancel(it) }
+        _reminders.value = _reminders.value.filter { it.examId != updated.id }
+        ExamPlanner.revisionRemindersFor(
+            updated,
+            _courses.value.firstOrNull { it.id == updated.courseId }?.name ?: ""
+        ).forEach { addReminderInternal(it) }
+    }
+
     fun deleteExam(exam: Exam) = scope.launch {
         remove(exam)
         _exams.value = _exams.value.filter { it.id != exam.id }
@@ -232,6 +339,12 @@ class AppViewModel(
 
     fun addReminder(reminder: Reminder) = scope.launch {
         addReminderInternal(reminder)
+    }
+
+    fun updateReminder(updated: Reminder) = scope.launch {
+        remove(updated)
+        notifier.cancel(updated)
+        addReminderInternal(updated)
     }
 
     private suspend fun addReminderInternal(reminder: Reminder) {
@@ -262,37 +375,71 @@ class AppViewModel(
         _workItems.value = listOf(saved) + _workItems.value
     }
 
+    fun mergeWorkFolder(periodId: Long, folder: String) = scope.launch {
+        val items = _workItems.value.filter { it.periodId == periodId && it.folder == folder }
+        for (item in items) {
+            put(item.copy(folder = "Général"))
+        }
+        refresh()
+    }
+
     fun deleteWorkItem(item: WorkItem) = scope.launch {
         remove(item)
         _workItems.value = _workItems.value.filter { it.id != item.id }
     }
 
-    fun attachWorkMedia(period: WorkPeriod, bytes: ByteArray?, isVideo: Boolean) = scope.launch {
+    fun attachWorkMedia(period: WorkPeriod, folder: String, bytes: ByteArray?, isVideo: Boolean) = scope.launch {
         if (bytes == null) return@launch
         val ext = if (isVideo) "mp4" else "jpg"
         val kind = if (isVideo) "video" else "photo"
         val url = backend.uploadFile("work_${System.currentTimeMillis()}.$ext", bytes)
-        addWorkItem(
+        val saved = put(
             WorkItem(
                 periodId = period.id,
                 kind = kind,
+                folder = folder,
                 title = if (isVideo) "Vidéo" else "Photo",
                 fileUrl = url
             )
-        )
+        ) as WorkItem
+        _workItems.value = listOf(saved) + _workItems.value
     }
 
-    fun attachWorkFile(period: WorkPeriod, bytes: ByteArray?, fileName: String?) = scope.launch {
+    fun attachWorkScan(period: WorkPeriod, folder: String, bytes: ByteArray?) = scope.launch {
+        if (bytes == null) return@launch
+        _scanning.value = true
+        try {
+            val text = runCatching { ocr.recognize(bytes) }.getOrDefault("")
+            val url = backend.uploadFile("work_scan_${System.currentTimeMillis()}.jpg", bytes)
+            val saved = put(
+                WorkItem(
+                    periodId = period.id,
+                    kind = "doc",
+                    folder = folder,
+                    title = "Scan ${formatNowShort()}",
+                    fileUrl = url,
+                    text = text
+                )
+            ) as WorkItem
+            _workItems.value = listOf(saved) + _workItems.value
+        } finally {
+            _scanning.value = false
+        }
+    }
+
+    fun attachWorkFile(period: WorkPeriod, folder: String, bytes: ByteArray?, fileName: String?) = scope.launch {
         if (bytes == null) return@launch
         val ext = fileName?.substringAfterLast('.', "bin") ?: "bin"
         val url = backend.uploadFile("work_${System.currentTimeMillis()}.$ext", bytes)
-        addWorkItem(
+        val saved = put(
             WorkItem(
                 periodId = period.id,
                 kind = "file",
+                folder = folder,
                 title = fileName ?: "Fichier",
                 fileUrl = url
             )
-        )
+        ) as WorkItem
+        _workItems.value = listOf(saved) + _workItems.value
     }
 }

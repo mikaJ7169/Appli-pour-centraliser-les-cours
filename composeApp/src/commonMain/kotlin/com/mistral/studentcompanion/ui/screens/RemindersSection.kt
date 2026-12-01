@@ -3,7 +3,6 @@ package com.mistral.studentcompanion.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,15 +10,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,46 +33,58 @@ import com.mistral.studentcompanion.data.Reminder
 import com.mistral.studentcompanion.formatTimestamp
 import com.mistral.studentcompanion.parseTimestamp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RemindersScreen(viewModel: AppViewModel) {
+fun RemindersSection(viewModel: AppViewModel) {
     val reminders by viewModel.reminders.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Reminder?>(null) }
     val now = System.currentTimeMillis()
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAdd = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Ajouter un rappel")
+    Column {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Rappels", style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { showAdd = true }) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text(" Ajouter")
             }
         }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            if (reminders.isEmpty()) {
-                Text("Aucun rappel à venir. Ajoute-en un avec le bouton +.")
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(reminders.filter { it.timestamp >= now }.sortedBy { it.timestamp }, key = { it.id }) { reminder ->
-                        ReminderRow(reminder) { viewModel.deleteReminder(reminder) }
-                    }
+
+        val upcoming = reminders.filter { it.timestamp >= now }.sortedBy { it.timestamp }
+        if (upcoming.isEmpty()) {
+            Text("Aucun rappel à venir.", style = MaterialTheme.typography.bodySmall)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(upcoming, key = { it.id }) { reminder ->
+                ReminderRow(reminder, onEdit = { editing = reminder }) {
+                    viewModel.deleteReminder(reminder)
                 }
             }
         }
     }
 
-    if (showAdd) {
-        AddReminderDialog(
-            onDismiss = { showAdd = false },
+    if (showAdd || editing != null) {
+        ReminderDialog(
+            initial = editing,
+            onDismiss = { showAdd = false; editing = null },
             onConfirm = { reminder ->
-                viewModel.addReminder(reminder)
+                if (editing != null) {
+                    viewModel.updateReminder(reminder.copy(id = editing!!.id))
+                } else {
+                    viewModel.addReminder(reminder)
+                }
                 showAdd = false
+                editing = null
             }
         )
     }
 }
 
 @Composable
-private fun ReminderRow(reminder: Reminder, onDelete: () -> Unit) {
+private fun ReminderRow(reminder: Reminder, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -90,23 +99,32 @@ private fun ReminderRow(reminder: Reminder, onDelete: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+            Row {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Modifier")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AddReminderDialog(onDismiss: () -> Unit, onConfirm: (Reminder) -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
-    var dateText by remember { mutableStateOf("") }
+private fun ReminderDialog(
+    initial: Reminder?,
+    onDismiss: () -> Unit,
+    onConfirm: (Reminder) -> Unit
+) {
+    var title by remember { mutableStateOf(initial?.title ?: "") }
+    var message by remember { mutableStateOf(initial?.message ?: "") }
+    var dateText by remember { mutableStateOf(if (initial != null) formatTimestamp(initial.timestamp) else "") }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouveau rappel") },
+        title = { Text(if (initial == null) "Nouveau rappel" else "Modifier le rappel") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -136,12 +154,11 @@ private fun AddReminderDialog(onDismiss: () -> Unit, onConfirm: (Reminder) -> Un
                 when {
                     title.isBlank() -> error = "Le titre est obligatoire."
                     ts == null -> error = "Format attendu : jj/mm/aaaa hh:mm"
-                    ts <= System.currentTimeMillis() -> error = "La date doit être dans le futur."
                     else -> onConfirm(
                         Reminder(title = title.trim(), message = message.trim(), timestamp = ts)
                     )
                 }
-            }) { Text("Ajouter") }
+            }) { Text(if (initial == null) "Ajouter" else "Enregistrer") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
