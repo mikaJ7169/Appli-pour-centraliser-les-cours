@@ -68,8 +68,9 @@ class RestFirebaseBackend(configFile: File) : Backend {
     }
 
     private fun request(method: String, url: String, body: String? = null): String? {
+        val fullUrl = url + (if (url.contains('?')) "&" else "?") + "key=$apiKey"
         val builder = HttpRequest.newBuilder()
-            .uri(URI.create(url + if (url.contains('?')) "&" else "?") + "key=$apiKey")
+            .uri(URI.create(fullUrl))
             .header("Content-Type", "application/json")
         when (method) {
             "DELETE" -> builder.DELETE()
