@@ -1,5 +1,22 @@
 # 📱💻 Guide d'installation de A à Z — Appli centralisation cours
 
+> ## 🚀 MÉTHODE LA PLUS SIMPLE : télécharger les applis toutes prêtes
+>
+> Le dépôt compile automatiquement l'application à chaque mise à jour (GitHub Actions).
+> Tu peux télécharger directement l'APK Android et l'installateur PC **sans rien installer**
+> (ni Android Studio, ni Java) :
+>
+> 1. Ouvre https://github.com/mikaJ7169/Appli-pour-centraliser-les-cours/actions
+> 2. Clique sur le run **« Build APK + PC »** avec la coche verte ✅ (le plus récent)
+> 3. Descend jusqu'à la section **Artifacts** (en bas de la page)
+> 4. Télécharge :
+>    - **`appli-android-apk`** → contient l'APK à installer sur ton téléphone
+>      (ouvre-le sur ton téléphone, accepte « installer une app inconnue »)
+>    - **`appli-pc-windows`** → contient l'installateur `.msi` pour ton PC
+>      (dézippe puis double-clique sur le `.msi`)
+>
+> Les étapes ci-dessous ne sont utiles que si tu veux compiler toi-même ou modifier l'appli.
+
 Ce guide part de zéro : aucune connaissance présumée. Suis les étapes dans l'ordre.
 
 ---
