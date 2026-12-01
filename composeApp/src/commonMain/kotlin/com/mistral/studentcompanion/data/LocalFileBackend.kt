@@ -26,21 +26,21 @@ class LocalFileBackend(private val dataFile: File) : Backend {
             runCatching {
                 val root = Json.parseToJsonElement(dataFile.readText()).jsonObject
                 for (kind in Kind.values()) {
-                    val arr = root[kind.name.lowercase()]
-                    if (arr is kotlinx.serialization.json.JsonArray) {
-                        val list = arr.mapNotNull { el ->
-                            (el as? JsonObject)?.mapValues { (_, v) ->
-                                val p = v as? JsonPrimitive ?: return@mapValues null
-                                when {
-                                    p.isString -> p.content
-                                    p.longOrNull != null -> p.longOrNull
-                                    p.booleanOrNull != null -> p.booleanOrNull
-                                    else -> null
-                                }
-                            }.filterValues { it != null } as Map<String, Any?>
+                    val arr = root[kind.name.lowercase()] as? kotlinx.serialization.json.JsonArray ?: continue
+                    val list = arr.mapNotNull { el ->
+                        val obj = el as? JsonObject ?: return@mapNotNull null
+                        val map = mutableMapOf<String, Any?>()
+                        for ((k, v) in obj) {
+                            val p = v as? JsonPrimitive ?: continue
+                            when {
+                                p.isString -> map[k] = p.content
+                                p.longOrNull != null -> map[k] = p.longOrNull
+                                p.booleanOrNull != null -> map[k] = p.booleanOrNull
+                            }
                         }
-                        store[kind] = list.toMutableList()
+                        map
                     }
+                    store[kind] = list.toMutableList()
                 }
             }
         }
