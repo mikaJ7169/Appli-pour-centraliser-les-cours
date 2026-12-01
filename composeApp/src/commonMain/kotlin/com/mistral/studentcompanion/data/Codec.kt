@@ -39,7 +39,8 @@ fun entityToMap(value: Any): Map<String, Any?> = when (value) {
     )
     is WorkPeriod -> mapOf(
         "id" to value.id, "title" to value.title, "company" to value.company,
-        "startDate" to value.startDate, "endDate" to value.endDate
+        "startDate" to value.startDate, "endDate" to value.endDate,
+        "coverUrl" to value.coverUrl
     )
     is WorkItem -> mapOf(
         "id" to value.id, "periodId" to value.periodId, "kind" to value.kind,
@@ -105,7 +106,8 @@ fun periodFromMap(m: Map<String, Any?>) = WorkPeriod(
     title = m["title"] as? String ?: "",
     company = m["company"] as? String ?: "",
     startDate = m["startDate"] as? Long ?: 0L,
-    endDate = m["endDate"] as? Long ?: 0L
+    endDate = m["endDate"] as? Long ?: 0L,
+    coverUrl = m["coverUrl"] as? String ?: ""
 )
 
 fun workItemFromMap(m: Map<String, Any?>) = WorkItem(

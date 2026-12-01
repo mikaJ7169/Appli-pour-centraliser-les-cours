@@ -364,6 +364,14 @@ class AppViewModel(
         _workPeriods.value = listOf(saved) + _workPeriods.value
     }
 
+    fun setPeriodCover(period: WorkPeriod, bytes: ByteArray?) = scope.launch {
+        if (bytes == null) return@launch
+        val url = backend.uploadFile("cover_${System.currentTimeMillis()}.jpg", bytes)
+        val updated = period.copy(coverUrl = url)
+        put(updated)
+        _workPeriods.value = _workPeriods.value.map { if (it.id == updated.id) updated else it }
+    }
+
     fun deleteWorkPeriod(period: WorkPeriod) = scope.launch {
         remove(period)
         _workPeriods.value = _workPeriods.value.filter { it.id != period.id }

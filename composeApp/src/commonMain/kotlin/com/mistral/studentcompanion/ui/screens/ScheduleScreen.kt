@@ -89,11 +89,16 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             }
             Spacer(Modifier.height(12.dp))
 
-            when (section) {
-                "creneaux" -> SlotsSection(viewModel, slots, courses)
-                "evenements" -> EventsSection(viewModel, oneOff)
-                "evaluations" -> ExamsSection(viewModel)
-                "rappels" -> RemindersSection(viewModel)
+            androidx.compose.animation.Crossfade(
+                targetState = section,
+                animationSpec = androidx.compose.animation.core.tween(300)
+            ) { current ->
+                when (current) {
+                    "creneaux" -> SlotsSection(viewModel, slots, courses)
+                    "evenements" -> EventsSection(viewModel, oneOff)
+                    "evaluations" -> ExamsSection(viewModel)
+                    "rappels" -> RemindersSection(viewModel)
+                }
             }
         }
     }

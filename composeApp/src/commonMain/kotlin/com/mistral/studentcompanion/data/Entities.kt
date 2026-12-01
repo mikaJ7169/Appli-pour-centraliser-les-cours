@@ -56,7 +56,8 @@ data class WorkPeriod(
     val title: String,
     val company: String = "",
     val startDate: Long,
-    val endDate: Long
+    val endDate: Long,
+    val coverUrl: String = ""
 )
 
 data class WorkItem(

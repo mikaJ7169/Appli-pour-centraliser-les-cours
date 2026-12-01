@@ -96,8 +96,12 @@ fun App(viewModel: AppViewModel) {
             }
         }
     ) { padding ->
-        androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
-            when (val screen = current) {
+        androidx.compose.animation.Crossfade(
+            targetState = current,
+            animationSpec = androidx.compose.animation.core.tween(320),
+            modifier = Modifier.padding(padding)
+        ) { screen ->
+            when (screen) {
                 is Screen.WorkList -> WorkScreen(viewModel, onOpenPeriod = { push(Screen.WorkDetail(it)) })
                 is Screen.WorkDetail -> WorkDetailScreen(viewModel, screen.periodId)
                 is Screen.CourseList -> CoursesScreen(viewModel, onOpenCourse = { push(Screen.CourseDetail(it)) })

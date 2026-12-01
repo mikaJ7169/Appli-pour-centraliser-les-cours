@@ -134,7 +134,7 @@ fun FolderBrowser(
 
 @Composable
 private fun ItemRow(item: UiItem, onOpen: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().fadeIn()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

@@ -93,7 +93,7 @@ private fun documentCount(viewModel: AppViewModel, courseId: Long): Int {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CourseCard(course: Course, documentCount: Int, onOpen: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
+    Card(Modifier.fillMaxWidth().fadeIn(), onClick = onOpen) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

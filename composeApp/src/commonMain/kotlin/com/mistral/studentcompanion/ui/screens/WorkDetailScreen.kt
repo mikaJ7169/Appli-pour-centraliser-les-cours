@@ -86,6 +86,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
             }
         }
 
+        if (period != null) {
+            TextButton(onClick = {
+                viewModel.files.pickImage { bytes -> viewModel.setPeriodCover(period, bytes) }
+            }) { Text("🖼 Choisir la photo de couverture") }
+        }
+
         Spacer(Modifier.height(16.dp))
         FolderBrowser(
             folders = folders,

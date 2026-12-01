@@ -1,20 +1,25 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -32,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
 import com.mistral.studentcompanion.data.WorkPeriod
@@ -53,9 +59,9 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             if (periods.isEmpty()) {
-                Text("Aucune période en entreprise. Ajoute ta période d'alternance avec le bouton +.")
+                Text("Aucun projet en entreprise. Ajoute ta période d'alternance avec le bouton +.")
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(periods, key = { it.id }) { period ->
                     PeriodCard(
                         period = period,
@@ -93,38 +99,92 @@ private fun PeriodCard(
     onOpen: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
-        Column(Modifier.padding(16.dp)) {
+    val surface = MaterialTheme.colorScheme.surface
+    val cardShape = RoundedCornerShape(20.dp)
+
+    Card(
+        modifier = Modifier.fillMaxWidth().fadeIn(),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = surface),
+        onClick = onOpen
+    ) {
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
+            if (period.coverUrl.isNotBlank()) {
+                RemoteImage(
+                    url = period.coverUrl,
+                    contentDescription = "Photo de couverture",
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to surface.copy(alpha = 0.25f),
+                                0.45f to surface.copy(alpha = 0.0f),
+                                1.0f to surface.copy(alpha = 0.95f)
+                            )
+                        )
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to MaterialTheme.colorScheme.surfaceVariant,
+                                1.0f to surface
+                            )
+                        )
+                )
+            }
+
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.align(Alignment.TopEnd).padding(4.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "Supprimer",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Work, contentDescription = null)
+                    Icon(
+                        Icons.Filled.Work,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                     Text(
                         period.title,
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
-                Row {
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                    }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
-                }
+                Text(
+                    "${period.company} · du ${formatDateShort(period.startDate)} au ${formatDateShort(period.endDate)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "$itemCount élément(s) · photos, vidéos, fichiers, notes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Text(
-                "${period.company} · du ${formatDateShort(period.startDate)} au ${formatDateShort(period.endDate)}",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(itemItemLabel(itemCount), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
-
-private fun itemItemLabel(count: Int): String = "$count élément(s) (photos, vidéos, fichiers, notes)"
 
 @Composable
 private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Unit) {
@@ -136,7 +196,7 @@ private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Un
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouvelle période en entreprise") },
+        title = { Text("Nouveau projet en entreprise") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
