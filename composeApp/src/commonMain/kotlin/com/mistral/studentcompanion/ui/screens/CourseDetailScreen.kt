@@ -59,7 +59,9 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = {
-                viewModel.files.pickImage { viewModel.scanCourse(course, selectedFolder, it) }
+                if (course != null) {
+                    viewModel.files.pickImage { viewModel.scanCourse(course, selectedFolder, it) }
+                }
             }) {
                 Icon(Icons.Filled.CameraAlt, contentDescription = null)
                 Text("  Scanner", style = MaterialTheme.typography.labelLarge)

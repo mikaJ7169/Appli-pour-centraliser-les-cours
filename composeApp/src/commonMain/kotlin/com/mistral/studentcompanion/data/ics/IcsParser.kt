@@ -69,7 +69,7 @@ object IcsParser {
 
         val summary = props["SUMMARY"]?.trim().orEmpty().ifBlank { "Cours" }
         val location = props["LOCATION"]?.trim().orEmpty()
-        val rrule = props["RRULE"]?.trim().uppercase(Locale.ROOT) ?: ""
+        val rrule = props["RRULE"]?.trim()?.uppercase(Locale.ROOT) ?: ""
 
         if (rrule.contains("FREQ=WEEKLY")) {
             val byday = Regex("BYDAY=([A-Z,]+)").find(rrule)?.groupValues?.get(1)?.split(",") ?: emptyList()
