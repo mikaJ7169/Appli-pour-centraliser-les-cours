@@ -52,6 +52,27 @@ fun HeroHeader(
 }
 
 @Composable
+fun ConfirmDialog(
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text("Confirmer la suppression") },
+        text = { androidx.compose.material3.Text(message) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                androidx.compose.material3.Text("Supprimer", color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text("Annuler") }
+        }
+    )
+}
+
+@Composable
 fun Modifier.fadeIn(durationMs: Int = 420): Modifier {
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) {

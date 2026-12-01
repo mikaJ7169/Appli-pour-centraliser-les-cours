@@ -45,6 +45,7 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
 
     var selectedFolder by remember { mutableStateOf("Général") }
     var showAddNote by remember { mutableStateOf(false) }
+    var docToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.CourseDocument?>(null) }
 
     val folders = courseDocs.map { it.folder }.distinct()
 
@@ -115,6 +116,14 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
             onDeleteItem = { item ->
                 courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.deleteCourseDocument(it) }
             }
+        )
+    }
+
+    docToDelete?.let { doc ->
+        ConfirmDialog(
+            message = "Supprimer \"${doc.title}\" ?",
+            onConfirm = { viewModel.deleteCourseDocument(doc); docToDelete = null },
+            onDismiss = { docToDelete = null }
         )
     }
 

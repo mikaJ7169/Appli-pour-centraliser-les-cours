@@ -37,6 +37,7 @@ fun TasksScreen(viewModel: AppViewModel) {
     val tasks by viewModel.workTasks.collectAsState()
     val periods by viewModel.workPeriods.collectAsState()
     var editing by remember { mutableStateOf<WorkTask?>(null) }
+    var deleting by remember { mutableStateOf<WorkTask?>(null) }
 
     val grouped = periods.mapNotNull { period ->
         val periodTasks = tasks.filter { it.periodId == period.id }.sortedBy { it.done }
@@ -88,7 +89,7 @@ fun TasksScreen(viewModel: AppViewModel) {
                                     IconButton(onClick = { editing = task }) {
                                         Icon(Icons.Filled.Edit, contentDescription = "Modifier")
                                     }
-                                    IconButton(onClick = { viewModel.deleteTask(task) }) {
+                                    IconButton(onClick = { deleting = task }) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
                                     }
                                 }
@@ -98,6 +99,14 @@ fun TasksScreen(viewModel: AppViewModel) {
                 }
             }
         }
+    }
+
+    deleting?.let { task ->
+        ConfirmDialog(
+            message = "Supprimer la tâche \"${task.title}\" ?",
+            onConfirm = { viewModel.deleteTask(task); deleting = null },
+            onDismiss = { deleting = null }
+        )
     }
 
     if (editing != null) {

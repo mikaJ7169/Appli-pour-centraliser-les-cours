@@ -57,11 +57,13 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
     var showAddNote by remember { mutableStateOf(false) }
     var showAddTask by remember { mutableStateOf(false) }
     var showEditProject by remember { mutableStateOf(false) }
+    var itemToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.WorkItem?>(null) }
+    var taskToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.WorkTask?>(null) }
 
     val folders = items.map { it.folder }.distinct()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        period?.let { p -> Box(Modifier.fillMaxWidth()) {
+        period?.let { p -> Box(Modifier.fillMaxWidth().height(220.dp)) {
             if (p.coverUrl.isNotBlank()) {
                 RemoteImage(
                     url = p.coverUrl,
@@ -163,7 +165,7 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
                         else MaterialTheme.colorScheme.onBackground
                     )
                 }
-                IconButton(onClick = { viewModel.deleteTask(task) }) {
+                IconButton(onClick = { taskToDelete = task }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
                 }
             }
@@ -184,8 +186,24 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
                 .map { it.toUi() },
             onOpenItem = { viewModel.openFile(it.url) },
             onDeleteItem = { item ->
-                items.firstOrNull { it.id == item.id }?.let { viewModel.deleteWorkItem(it) }
+                items.firstOrNull { it.id == item.id }?.let { itemToDelete = it }
             }
+        )
+    }
+
+    itemToDelete?.let { item ->
+        ConfirmDialog(
+            message = "Supprimer \"${item.title}\" ?",
+            onConfirm = { viewModel.deleteWorkItem(item); itemToDelete = null },
+            onDismiss = { itemToDelete = null }
+        )
+    }
+
+    taskToDelete?.let { task ->
+        ConfirmDialog(
+            message = "Supprimer la tâche \"${task.title}\" ?",
+            onConfirm = { viewModel.deleteTask(task); taskToDelete = null },
+            onDismiss = { taskToDelete = null }
         )
     }
 

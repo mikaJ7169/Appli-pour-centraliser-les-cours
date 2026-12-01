@@ -50,6 +50,7 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
     val workItems by viewModel.workItems.collectAsState()
     var showAddPeriod by remember { mutableStateOf(false) }
+    var periodToDelete by remember { mutableStateOf<WorkPeriod?>(null) }
 
     Scaffold(
         floatingActionButton = {
@@ -72,11 +73,19 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
                         period = period,
                         itemCount = workItems.count { it.periodId == period.id },
                         onOpen = { onOpenPeriod(period.id) },
-                        onDelete = { viewModel.deleteWorkPeriod(period) }
+                        onDelete = { periodToDelete = period }
                     )
                 }
             }
         }
+    }
+
+    periodToDelete?.let { period ->
+        ConfirmDialog(
+            message = "Supprimer le projet \"${period.title}\" et tout son contenu ?",
+            onConfirm = { viewModel.deleteWorkPeriod(period); periodToDelete = null },
+            onDismiss = { periodToDelete = null }
+        )
     }
 
     if (showAddPeriod) {

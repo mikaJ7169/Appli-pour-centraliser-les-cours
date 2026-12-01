@@ -97,7 +97,7 @@ private fun CourseCard(course: Course, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(course.name, style = MaterialTheme.typography.titleMedium)
+            Text(com.mistral.studentcompanion.shortCourseName(course.name), style = MaterialTheme.typography.titleMedium)
             Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
         }
     }

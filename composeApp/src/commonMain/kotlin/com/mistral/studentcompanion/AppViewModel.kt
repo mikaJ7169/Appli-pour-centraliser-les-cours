@@ -344,6 +344,17 @@ class AppViewModel(
                     )
                     rdvCount++
                 }
+                detected.isVisio -> {
+                    put(event)
+                    addReminderInternal(
+                        Reminder(
+                            title = "Visio : ${detected.cleaned.ifBlank { event.title }}",
+                            message = "Visioconférence à ${formatTimestamp(event.timestamp)}" +
+                                if (event.room.isNotBlank()) " (${event.room})" else "",
+                            timestamp = (event.timestamp - 10 * 60 * 1000L).coerceAtLeast(System.currentTimeMillis() + 60000L)
+                        )
+                    )
+                }
                 else -> put(event)
             }
         }
@@ -361,7 +372,7 @@ class AppViewModel(
         }
     }
 
-    data class Detected(val isExam: Boolean, val isRdv: Boolean, val cleaned: String)
+    data class Detected(val isExam: Boolean, val isRdv: Boolean, val isVisio: Boolean, val cleaned: String)
 
     private fun detectKeywords(title: String): Detected {
         val norm = java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFD)
@@ -382,7 +393,9 @@ class AppViewModel(
             .replace(Regex("[-–:;,]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-        return Detected(isExam, isRdv, cleaned)
+        val isVisio = listOf("visio", "teams", "zoom", "meet", "discord", "bbb").any { it in tokens } ||
+            norm.contains("visioconference")
+        return Detected(isExam, isRdv, isVisio, cleaned)
     }
 
     fun deleteEvent(event: OneOffEvent) = scope.launch {

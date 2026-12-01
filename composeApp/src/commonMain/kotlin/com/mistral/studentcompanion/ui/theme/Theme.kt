@@ -13,8 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Orange = Color(0xFFFF6900)
-
 private val White = Color(0xFFF4F4F4)
 private val LightGray = Color(0xFFC9C9C9)
 private val MidGray = Color(0xFF8E8E8E)
@@ -23,12 +21,12 @@ private val DarkSurfaceVariant = Color(0xFF1D1D1D)
 private val DarkSurface = Color(0xFF151515)
 private val DarkBackground = Color(0xFF0A0A0A)
 
-private fun scheme(accent: Color, accentDim: Color): ColorScheme = darkColorScheme(
+private fun scheme(accent: Color): ColorScheme = darkColorScheme(
     primary = accent,
     onPrimary = Color(0xFF0A0A0A),
     secondary = White,
     onSecondary = Color(0xFF0A0A0A),
-    tertiary = accentDim,
+    tertiary = accent,
     background = DarkBackground,
     onBackground = White,
     surface = DarkSurface,
@@ -41,16 +39,30 @@ private fun scheme(accent: Color, accentDim: Color): ColorScheme = darkColorSche
     onError = Color(0xFF0A0A0A)
 )
 
-val ThemeOptions = listOf(
+val ThemeOptions: List<Pair<String, String>> = listOf(
     "orange" to "Orange",
     "mono" to "Mono",
-    "ice" to "Ice"
+    "ice" to "Ice",
+    "menthe" to "Menthe",
+    "violet" to "Violet",
+    "magenta" to "Magenta",
+    "ciel" to "Ciel",
+    "corail" to "Corail",
+    "ambre" to "Ambre",
+    "rouge" to "Rouge"
 )
 
 private fun schemeFor(name: String): ColorScheme = when (name) {
-    "mono" -> scheme(Color(0xFFF4F4F4), Color(0xFFC9C9C9))
-    "ice" -> scheme(Color(0xFF9CC7FF), Color(0xFF5C8FC7))
-    else -> scheme(Orange, Color(0xFFCC5300))
+    "mono" -> scheme(Color(0xFFF4F4F4))
+    "ice" -> scheme(Color(0xFF9CC7FF))
+    "menthe" -> scheme(Color(0xFF66E2B3))
+    "violet" -> scheme(Color(0xFFB79CFF))
+    "magenta" -> scheme(Color(0xFFFF6FC8))
+    "ciel" -> scheme(Color(0xFF6FE3F0))
+    "corail" -> scheme(Color(0xFFFF8D7A))
+    "ambre" -> scheme(Color(0xFFFFD166))
+    "rouge" -> scheme(Color(0xFFFF4D4D))
+    else -> scheme(Color(0xFFFF6900))
 }
 
 private val AppTypography = Typography(

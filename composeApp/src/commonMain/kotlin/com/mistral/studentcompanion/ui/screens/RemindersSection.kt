@@ -38,6 +38,7 @@ fun RemindersSection(viewModel: AppViewModel) {
     val reminders by viewModel.reminders.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Reminder?>(null) }
+    var deleting by remember { mutableStateOf<Reminder?>(null) }
     val now = System.currentTimeMillis()
 
     Column {
@@ -59,11 +60,17 @@ fun RemindersSection(viewModel: AppViewModel) {
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(upcoming, key = { it.id }) { reminder ->
-                ReminderRow(reminder, onEdit = { editing = reminder }) {
-                    viewModel.deleteReminder(reminder)
-                }
+                ReminderRow(reminder, onEdit = { editing = reminder }, onDelete = { deleting = reminder })
             }
         }
+    }
+
+    deleting?.let { reminder ->
+        ConfirmDialog(
+            message = "Supprimer le rappel \"${reminder.title}\" ?",
+            onConfirm = { viewModel.deleteReminder(reminder); deleting = null },
+            onDismiss = { deleting = null }
+        )
     }
 
     if (showAdd || editing != null) {

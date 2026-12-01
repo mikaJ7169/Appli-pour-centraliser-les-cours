@@ -29,3 +29,18 @@ fun parseMinutes(text: String): Int? {
 }
 
 fun formatNowShort(): String = SimpleDateFormat("dd/MM HH:mm", Locale.FRENCH).format(Date())
+
+fun minutesOfDay(timestamp: Long): Int {
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
+    return cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+}
+
+fun shortCourseName(name: String): String {
+    val tokens = name.split(Regex("[\\s/:]+")).filter { it.isNotBlank() }
+    val code = tokens.firstOrNull { Regex("^[A-Za-z]{2,5}$").matches(it) }
+    return when {
+        code != null -> code.uppercase()
+        tokens.isNotEmpty() -> tokens.first()
+        else -> name
+    }
+}

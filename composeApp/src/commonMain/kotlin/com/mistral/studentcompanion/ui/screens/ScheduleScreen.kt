@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.mistral.studentcompanion.ui.screens.GridDay
+import com.mistral.studentcompanion.ui.screens.TimetableGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -56,6 +60,8 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     val slots by viewModel.schedule.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val oneOff by viewModel.oneOffEvents.collectAsState()
+    val exams by viewModel.exams.collectAsState()
+    val allReminders by viewModel.reminders.collectAsState()
     val importError by viewModel.importError.collectAsState()
     var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
@@ -76,6 +82,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 eyebrow = "Organisation",
                 title = "Emploi du temps"
             )
+
             importStatus?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
@@ -100,7 +107,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 animationSpec = androidx.compose.animation.core.tween(300)
             ) { current ->
                 when (current) {
-                    "creneaux" -> SlotsSection(viewModel, slots, courses, oneOff)
+                    "creneaux" -> SlotsSection(viewModel, slots, courses, oneOff, exams)
                     "evaluations" -> ExamsSection(viewModel)
                     "rappels" -> RemindersSection(viewModel)
                 }
@@ -151,28 +158,82 @@ private fun SlotsSection(
     viewModel: AppViewModel,
     slots: List<ScheduleSlot>,
     courses: List<com.mistral.studentcompanion.data.Course>,
-    events: List<OneOffEvent>
+    events: List<com.mistral.studentcompanion.data.OneOffEvent>,
+    exams: List<com.mistral.studentcompanion.data.Exam>
 ) {
     var weekOffset by remember { mutableStateOf(0) }
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-    cal.set(Calendar.HOUR_OF_DAY, 0)
-    cal.set(Calendar.MINUTE, 0)
-    cal.set(Calendar.SECOND, 0)
-    cal.set(Calendar.MILLISECOND, 0)
-    cal.add(Calendar.WEEK_OF_YEAR, weekOffset)
+    var selectedDay by remember { mutableStateOf(-1) }
+    var pendingDelete by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val cal = java.util.Calendar.getInstance()
+    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    cal.set(java.util.Calendar.MINUTE, 0)
+    cal.set(java.util.Calendar.SECOND, 0)
+    cal.set(java.util.Calendar.MILLISECOND, 0)
+    cal.set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.MONDAY)
+    cal.add(java.util.Calendar.WEEK_OF_YEAR, weekOffset)
     val weekStart = cal.timeInMillis
+    val weekStartTime = weekStart
+
+    fun slotEntry(slot: ScheduleSlot): GridEntry {
+        val course = courses.firstOrNull { it.id == slot.courseId }
+        return GridEntry(
+            id = slot.id,
+            title = com.mistral.studentcompanion.shortCourseName(course?.name ?: "Cours"),
+            startMin = slot.startMinutes,
+            endMin = slot.endMinutes,
+            room = slot.room,
+            isExam = false,
+            isVisio = false
+        )
+    }
 
     val weekDays = (0..6).map { dayIdx ->
-        val dayCal = Calendar.getInstance().apply {
-            timeInMillis = weekStart
-            add(Calendar.DAY_OF_YEAR, dayIdx)
+        val dayCal = java.util.Calendar.getInstance().apply {
+            timeInMillis = weekStartTime
+            add(java.util.Calendar.DAY_OF_YEAR, dayIdx)
         }
         val dayStart = dayCal.timeInMillis
-        val dayEnd = dayStart + 24L * 60 * 60 * 1000
-        val dayEvents = events.filter { it.timestamp >= dayStart && it.timestamp < dayEnd }.sortedBy { it.timestamp }
-        val daySlots = slots.filter { it.dayOfWeek == dayIdx }.sortedBy { it.startMinutes }
-        Triple(dayIdx, dayCal, daySlots to dayEvents)
+        val dayEnd = dayStart + 24L * 3600 * 1000
+        val dayEvents = events.filter { it.timestamp >= dayStart && it.timestamp < dayEnd }
+        val dayExams = exams.filter { it.timestamp >= dayStart && it.timestamp < dayEnd }
+        val entries = mutableListOf<GridEntry>()
+        entries.addAll(slots.filter { it.dayOfWeek == dayIdx }.map { slotEntry(it) })
+        dayEvents.forEach { ev ->
+            val isVisio = listOf("visio", "teams", "zoom", "meet", "discord", "bbb").any {
+                ev.title.lowercase().contains(it)
+            }
+            entries.add(
+                GridEntry(
+                    id = ev.id,
+                    title = com.mistral.studentcompanion.shortCourseName(ev.title),
+                    startMin = com.mistral.studentcompanion.minutesOfDay(ev.timestamp),
+                    endMin = com.mistral.studentcompanion.minutesOfDay(ev.timestamp) +
+                        (((ev.endTimestamp - ev.timestamp) / 60000L).toInt().coerceIn(30, 480)),
+                    room = ev.room,
+                    isExam = false,
+                    isVisio = isVisio
+                )
+            )
+        }
+        dayExams.forEach { ex ->
+            entries.add(
+                GridEntry(
+                    id = ex.id,
+                    title = com.mistral.studentcompanion.shortCourseName(ex.title),
+                    startMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp),
+                    endMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp) + 90,
+                    room = ex.room,
+                    isExam = true,
+                    isVisio = false
+                )
+            )
+        }
+        GridDay(
+            label = dayNames[dayIdx],
+            dateLabel = SimpleDateFormat("d/MM", Locale.FRENCH).format(java.util.Date(dayStart)),
+            entries = entries.sortedBy { it.startMin }
+        )
     }
 
     Column {
@@ -186,7 +247,7 @@ private fun SlotsSection(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "Semaine du ${SimpleDateFormat("d MMMM", Locale.FRENCH).format(Date(weekStart))}",
+                    "Semaine du " + SimpleDateFormat("d MMMM", Locale.FRENCH).format(java.util.Date(weekStartTime)),
                     style = MaterialTheme.typography.titleMedium
                 )
                 if (weekOffset != 0) {
@@ -198,68 +259,50 @@ private fun SlotsSection(
             }
         }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(weekDays.size, key = { it }) { idx ->
-                val (dayIdx, dayCal, pair) = weekDays[idx]
-                val (daySlots, dayEvents) = pair
-                if (daySlots.isEmpty() && dayEvents.isEmpty()) return@items
-                Column(Modifier.padding(top = 8.dp)) {
-                    Text(
-                        weekDayFormat.format(dayCal.time).replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    dayEvents.forEach { event ->
-                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).fadeIn()) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(event.title, style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        SimpleDateFormat("HH:mm", Locale.FRENCH).format(Date(event.timestamp)) +
-                                            if (event.room.isNotBlank()) " · ${event.room}" else "",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                                IconButton(onClick = { viewModel.deleteEvent(event) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                                }
-                            }
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            val weekMode = maxWidth >= 840.dp
+            if (weekMode) {
+                TimetableGrid(days = weekDays, weekMode = true)
+            } else {
+                if (selectedDay == -1) {
+                    selectedDay = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK).let {
+                        when (it) {
+                            java.util.Calendar.MONDAY -> 0
+                            java.util.Calendar.TUESDAY -> 1
+                            java.util.Calendar.WEDNESDAY -> 2
+                            java.util.Calendar.THURSDAY -> 3
+                            java.util.Calendar.FRIDAY -> 4
+                            java.util.Calendar.SATURDAY -> 5
+                            else -> 6
                         }
                     }
-                    daySlots.forEach { slot ->
-                        val course = courses.firstOrNull { it.id == slot.courseId }
-                        SlotRow(slot, course?.name ?: "?") { viewModel.deleteScheduleSlot(slot) }
+                }
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        weekDays.forEachIndexed { idx, day ->
+                            FilterChip(
+                                selected = selectedDay == idx,
+                                onClick = { selectedDay = idx },
+                                label = { Text(day.label) }
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    TimetableGrid(days = listOf(weekDays[selectedDay]), weekMode = false)
                 }
             }
         }
     }
-}
 
-@Composable
-private fun SlotRow(slot: ScheduleSlot, courseName: String, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(courseName, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    "${formatMinutes(slot.startMinutes)} – ${formatMinutes(slot.endMinutes)}" +
-                        if (slot.room.isNotBlank()) " · ${slot.room}" else "",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-            }
-        }
+    pendingDelete?.let { action ->
+        ConfirmDialog(
+            message = "Supprimer cet élément de l'emploi du temps ?",
+            onConfirm = { action(); pendingDelete = null },
+            onDismiss = { pendingDelete = null }
+        )
     }
 }
 

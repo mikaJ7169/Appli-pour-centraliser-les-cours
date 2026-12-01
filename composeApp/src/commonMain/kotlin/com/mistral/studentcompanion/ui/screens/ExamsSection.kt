@@ -41,6 +41,7 @@ fun ExamsSection(viewModel: AppViewModel) {
     val courses by viewModel.courses.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Exam?>(null) }
+    var deleting by remember { mutableStateOf<Exam?>(null) }
 
     val now = System.currentTimeMillis()
     val upcoming = exams.filter { it.timestamp >= now }.sortedBy { it.timestamp }
@@ -69,7 +70,7 @@ fun ExamsSection(viewModel: AppViewModel) {
                     exam = exam,
                     courseName = course?.name ?: "?",
                     onEdit = { editing = exam },
-                    onDelete = { viewModel.deleteExam(exam) }
+                    onDelete = { deleting = exam }
                 )
             }
             if (past.isNotEmpty()) {
@@ -80,11 +81,19 @@ fun ExamsSection(viewModel: AppViewModel) {
                         exam = exam,
                         courseName = course?.name ?: "?",
                         onEdit = { editing = exam },
-                        onDelete = { viewModel.deleteExam(exam) }
+                        onDelete = { deleting = exam }
                     )
                 }
             }
         }
+    }
+
+    deleting?.let { exam ->
+        ConfirmDialog(
+            message = "Supprimer l'évaluation \"${exam.title}\" ?",
+            onConfirm = { viewModel.deleteExam(exam); deleting = null },
+            onDismiss = { deleting = null }
+        )
     }
 
     if (showAdd || editing != null) {
