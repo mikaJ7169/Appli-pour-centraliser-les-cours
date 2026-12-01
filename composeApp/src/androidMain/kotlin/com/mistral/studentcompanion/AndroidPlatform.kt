@@ -131,12 +131,24 @@ class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {
         }
     }
 
-    private fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
-        "jpg", "jpeg" -> "image/jpeg"
-        "png" -> "image/png"
-        "mp4" -> "video/mp4"
-        "pdf" -> "application/pdf"
-        "txt" -> "text/plain"
-        else -> "*/*"
+    private fun mimeFor(name: String): String {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val system = android.webkit.MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(ext)
+        if (system != null) return system
+        return when (ext) {
+            "doc" -> "application/msword"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "xls" -> "application/vnd.ms-excel"
+            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "ppt" -> "application/vnd.ms-powerpoint"
+            "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            "glb", "gltf" -> "model/gltf-binary"
+            "obj" -> "text/plain"
+            "stl" -> "application/sla"
+            "step", "stp" -> "application/step"
+            "md" -> "text/markdown"
+            else -> "*/*"
+        }
     }
 }

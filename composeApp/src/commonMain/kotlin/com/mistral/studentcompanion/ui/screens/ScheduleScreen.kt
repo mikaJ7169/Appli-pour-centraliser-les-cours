@@ -179,7 +179,7 @@ private fun SlotsSection(
         val course = courses.firstOrNull { it.id == slot.courseId }
         return GridEntry(
             id = slot.id,
-            title = com.mistral.studentcompanion.shortCourseName(course?.name ?: "Cours"),
+            title = com.mistral.studentcompanion.displayCourseLabel(course?.name ?: "Cours"),
             startMin = slot.startMinutes,
             endMin = slot.endMinutes,
             room = slot.room,
@@ -206,7 +206,7 @@ private fun SlotsSection(
             entries.add(
                 GridEntry(
                     id = ev.id,
-                    title = com.mistral.studentcompanion.shortCourseName(ev.title),
+                    title = com.mistral.studentcompanion.displayCourseLabel(ev.title),
                     startMin = com.mistral.studentcompanion.minutesOfDay(ev.timestamp),
                     endMin = com.mistral.studentcompanion.minutesOfDay(ev.timestamp) +
                         (((ev.endTimestamp - ev.timestamp) / 60000L).toInt().coerceIn(30, 480)),
@@ -220,7 +220,7 @@ private fun SlotsSection(
             entries.add(
                 GridEntry(
                     id = ex.id,
-                    title = com.mistral.studentcompanion.shortCourseName(ex.title),
+                    title = com.mistral.studentcompanion.displayCourseLabel(ex.title),
                     startMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp),
                     endMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp) + 90,
                     room = ex.room,

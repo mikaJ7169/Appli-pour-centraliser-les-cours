@@ -174,6 +174,12 @@ class AppViewModel(
         _courses.value = listOf(saved) + _courses.value
     }
 
+    fun renameCourse(course: Course, newName: String) = scope.launch {
+        val updated = course.copy(name = newName)
+        put(updated)
+        _courses.value = _courses.value.map { if (it.id == updated.id) updated else it }
+    }
+
     fun deleteCourse(course: Course) = scope.launch {
         remove(course)
         _courses.value = _courses.value.filter { it.id != course.id }

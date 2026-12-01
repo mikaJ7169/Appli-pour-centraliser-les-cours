@@ -2,6 +2,7 @@ package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,7 +114,7 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                         .padding(1.dp)
                                         .clip(MaterialTheme.shapes.small)
                                         .background(
-                                            if (entry.isExam) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                            if (entry.isExam) Color(0x33FF4D4D)
                                             else MaterialTheme.colorScheme.surfaceVariant
                                         )
                                         .padding(horizontal = 6.dp, vertical = 3.dp)
@@ -123,7 +124,7 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                             (if (entry.isExam) " ✓" else "") +
                                             (if (entry.isVisio) " ▸" else ""),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (entry.isExam) MaterialTheme.colorScheme.primary
+                                        color = if (entry.isExam) Color(0xFFFF4D4D)
                                         else MaterialTheme.colorScheme.onBackground,
                                         maxLines = if (weekMode) 3 else 5
                                     )
@@ -144,10 +145,15 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
             }
         }
 
+        val vScroll = rememberScrollState()
         if (weekMode) {
-            Column(Modifier.horizontalScroll(scroll)) { grid() }
+            Column(
+                Modifier
+                    .verticalScroll(vScroll)
+                    .horizontalScroll(scroll)
+            ) { grid() }
         } else {
-            grid()
+            Column(Modifier.verticalScroll(vScroll)) { grid() }
         }
     }
 }

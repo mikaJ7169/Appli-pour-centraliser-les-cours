@@ -2,6 +2,8 @@ package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,7 +64,7 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
 
     val folders = items.map { it.folder }.distinct()
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         period?.let { p -> Box(Modifier.fillMaxWidth().height(220.dp)) {
             if (p.coverUrl.isNotBlank()) {
                 RemoteImage(

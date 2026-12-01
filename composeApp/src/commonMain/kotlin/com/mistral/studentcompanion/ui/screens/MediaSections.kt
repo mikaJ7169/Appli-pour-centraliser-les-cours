@@ -113,8 +113,8 @@ fun FolderBrowser(
         if (items.isEmpty()) {
             Text("Dossier vide.", style = MaterialTheme.typography.bodySmall)
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(items, key = { it.id }) { item ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.forEach { item ->
                 ItemRow(item, onOpen = { onOpenItem(item) }, onDelete = { onDeleteItem(item) })
             }
         }

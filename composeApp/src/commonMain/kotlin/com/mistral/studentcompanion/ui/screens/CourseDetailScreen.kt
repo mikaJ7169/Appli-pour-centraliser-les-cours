@@ -1,6 +1,8 @@
 package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +51,7 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
 
     val folders = courseDocs.map { it.folder }.distinct()
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         course?.let {
             Text("MATIÈRE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Text(it.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp))

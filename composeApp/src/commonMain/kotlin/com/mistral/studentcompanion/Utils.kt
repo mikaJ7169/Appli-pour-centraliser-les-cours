@@ -44,3 +44,21 @@ fun shortCourseName(name: String): String {
         else -> name
     }
 }
+
+private val courseTypes = setOf("cm", "tp", "td", "tdm", "amphi")
+private val noiseTokens = setOf("alt", "altn", "alternant", "ie", "ie1", "ie2", "ie3", "ds", "cc")
+
+fun displayCourseLabel(name: String): String {
+    val tokens = name.split(Regex("[\\s/:]+")).filter { it.isNotBlank() }
+    val type = tokens.firstOrNull { it.lowercase() in courseTypes }?.uppercase()
+    val code = tokens.firstOrNull {
+        Regex("^[A-Za-z]{2,5}$").matches(it) && it.lowercase() !in courseTypes && it.lowercase() !in noiseTokens
+    }?.uppercase()
+    val label = when {
+        type != null && code != null -> "$type $code"
+        code != null -> code
+        tokens.isNotEmpty() -> tokens.first().uppercase()
+        else -> name
+    }
+    return label.replace(Regex("\\bALT\\b", RegexOption.IGNORE_CASE), "").trim()
+}

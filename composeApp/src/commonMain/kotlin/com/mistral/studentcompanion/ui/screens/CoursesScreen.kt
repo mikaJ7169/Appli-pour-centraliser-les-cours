@@ -41,6 +41,7 @@ import com.mistral.studentcompanion.data.Course
 fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
     var showAddCourse by remember { mutableStateOf(false) }
+    var courseActions by remember { mutableStateOf<Course?>(null) }
 
     Scaffold(
         floatingActionButton = {
@@ -69,12 +70,30 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->
-                    CourseCard(course = course) {
+                    CourseCard(
+                        course = course,
+                        onLongPress = { courseActions = course }
+                    ) {
                         onOpenCourse(course.id)
                     }
                 }
             }
         }
+    }
+
+    courseActions?.let { course ->
+        CourseActionsDialog(
+            course = course,
+            onDismiss = { courseActions = null },
+            onRename = { newName ->
+                viewModel.renameCourse(course, newName)
+                courseActions = null
+            },
+            onDelete = {
+                viewModel.deleteCourse(course)
+                courseActions = null
+            }
+        )
     }
 
     if (showAddCourse) {
@@ -88,9 +107,71 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun CourseCard(course: Course, onLongPress: () -> Unit, onOpen: () -> Unit) {
+    androidx.compose.foundation.combinedClickable(
+        onClick = onOpen,
+        onLongClick = onLongPress,
+        modifier = Modifier.fillMaxWidth().fadeIn()
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(com.mistral.studentcompanion.shortCourseName(course.name), style = MaterialTheme.typography.titleMedium)
+            Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
+        }
+    }
+}
+
+@Composable
+private fun CourseActionsDialog(
+    course: Course,
+    onDismiss: () -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit
+) {
+    var newName by remember { mutableStateOf(course.name) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        ConfirmDialog(
+            message = "Supprimer \"${course.name}\" et ses documents ?",
+            onConfirm = onDelete,
+            onDismiss = { confirmDelete = false }
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(course.name) },
+        text = {
+            OutlinedTextField(
+                value = newName,
+                onValueChange = { newName = it },
+                label = { Text("Nom de la matière") },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (newName.isNotBlank()) onRename(newName.trim()) },
+                enabled = newName.isNotBlank()
+            ) { Text("Renommer") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { confirmDelete = true }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDismiss) { Text("Fermer") }
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CourseCard(course: Course, onOpen: () -> Unit) {
+private fun CourseCardUnused(course: Course, onOpen: () -> Unit) {
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().fadeIn()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
