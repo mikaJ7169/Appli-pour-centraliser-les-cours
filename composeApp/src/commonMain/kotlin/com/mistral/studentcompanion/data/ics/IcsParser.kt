@@ -2,6 +2,7 @@ package com.mistral.studentcompanion.data.ics
 
 import com.mistral.studentcompanion.data.OneOffEvent
 import java.util.Calendar
+import java.util.Locale
 import java.util.Date
 import java.util.TimeZone
 
