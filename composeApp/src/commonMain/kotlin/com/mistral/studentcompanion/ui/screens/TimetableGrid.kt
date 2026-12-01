@@ -55,7 +55,7 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
     val hourHeight = if (weekMode) 58.dp else 68.dp
     val columnWidth = if (weekMode) 118.dp else androidx.compose.ui.unit.Dp.Unspecified
 
-    val gridHeight = (lastHour - firstHour) * hourHeight
+    val gridHeight = hourHeight * (lastHour - firstHour)
 
     Row(Modifier.fillMaxWidth()) {
         Column(Modifier.width(44.dp)) {
@@ -97,14 +97,14 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
-                                        .offset(y = h * hourHeight)
+                                        .offset(y = hourHeight * h)
                                         .height(1.dp)
                                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                                 )
                             }
                             day.entries.forEach { entry ->
-                                val top = ((entry.startMin - firstHour * 60) / 60f) * hourHeight
-                                val height = ((entry.endMin - entry.startMin) / 60f) * hourHeight
+                                val top = hourHeight * ((entry.startMin - firstHour * 60) / 60f)
+                                val height = hourHeight * ((entry.endMin - entry.startMin) / 60f)
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
