@@ -142,7 +142,6 @@ fun App(viewModel: AppViewModel) {
                 if (current == null) {
                     HorizontalPager(
                         state = pagerState,
-                        beyondViewportPageCount = 1,
                         key = { it }
                     ) { page ->
                         when (tabs[page].root) {
@@ -155,6 +154,7 @@ fun App(viewModel: AppViewModel) {
                                 onOpenCourse = { detail = Screen.CourseDetail(it) }
                             )
                             Screen.Schedule -> ScheduleScreen(viewModel)
+                            else -> {}
                         }
                     }
                 } else {
