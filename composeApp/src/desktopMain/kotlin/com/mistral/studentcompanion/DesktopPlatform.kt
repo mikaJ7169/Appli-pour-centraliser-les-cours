@@ -55,7 +55,7 @@ class DesktopFileGateway : FileGateway {
         }
     }
 
-    override fun pickFile(onResult: (ByteArray?, fileName: String) -> Unit) {
+    override fun pickFile(onResult: (ByteArray?, fileName: String?) -> Unit) {
         choose(null) { file ->
             onResult(file?.let { runCatching { it.readBytes() }.getOrNull() }, file?.name)
         }
