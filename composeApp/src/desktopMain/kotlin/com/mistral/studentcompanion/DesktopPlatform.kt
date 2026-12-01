@@ -1,0 +1,100 @@
+package com.mistral.studentcompanion
+
+import com.mistral.studentcompanion.data.Reminder
+import com.mistral.studentcompanion.platform.FileGateway
+import com.mistral.studentcompanion.platform.Ocr
+import java.awt.SystemTray
+import java.awt.TrayIcon
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+import javax.swing.JFileChooser
+import javax.swing.SwingUtilities
+import javax.swing.filechooser.FileNameExtensionFilter
+
+class NoopOcr : Ocr {
+    override suspend fun recognize(bytes: ByteArray): String = ""
+}
+
+class DesktopFileGateway : FileGateway {
+
+    private fun choose(
+        filter: FileNameExtensionFilter?,
+        onResult: (File?) -> Unit
+    ) {
+        SwingUtilities.invokeLater {
+            val chooser = JFileChooser()
+            if (filter != null) chooser.fileFilter = filter
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                onResult(chooser.selectedFile)
+            } else {
+                onResult(null)
+            }
+        }
+    }
+
+    override fun pickImage(onResult: (ByteArray?) -> Unit) {
+        choose(FileNameExtensionFilter("Images (jpg, png)", "jpg", "jpeg", "png")) { file ->
+            onResult(file?.let { runCatching { it.readBytes() }.getOrNull() })
+        }
+    }
+
+    override fun pickMedia(onResult: (ByteArray?, isVideo: Boolean, fileName: String) -> Unit) {
+        choose(FileNameExtensionFilter("Photos et vidéos", "jpg", "jpeg", "png", "mp4", "mov", "avi")) { file ->
+            if (file == null) {
+                onResult(null, false, "")
+            } else {
+                val isVideo = file.extension.lowercase() in listOf("mp4", "mov", "avi")
+                val bytes = runCatching { file.readBytes() }.getOrNull()
+                onResult(bytes, isVideo, file.name)
+            }
+        }
+    }
+
+    override fun pickFile(onResult: (ByteArray?, fileName: String) -> Unit) {
+        choose(null) { file ->
+            onResult(file?.let { runCatching { it.readBytes() }.getOrNull() }, file?.name)
+        }
+    }
+}
+
+class DesktopNotifier : com.mistral.studentcompanion.platform.Notifier {
+
+    private val scheduler = Executors.newScheduledThreadPool(1)
+    private val tasks = ConcurrentHashMap<Long, ScheduledFuture<*>>()
+
+    private fun show(title: String, message: String) {
+        runCatching {
+            val tray = SystemTray.getSystemTray()
+            val image = ImageIO.read(DesktopNotifier::class.java.getResourceAsStream("/tray.png"))
+                ?: return
+            val icon = TrayIcon(image, title)
+            icon.isImageAutoSize = true
+            tray.add(icon)
+            icon.displayMessage(title, message, TrayIcon.MessageType.INFO)
+            scheduler.schedule({ runCatching { tray.remove(icon) } }, 30, TimeUnit.SECONDS)
+        }
+    }
+
+    override fun schedule(reminder: Reminder) {
+        val delay = reminder.timestamp - System.currentTimeMillis()
+        if (delay <= 0) return
+        tasks[reminder.id] = scheduler.schedule({
+            tasks.remove(reminder.id)
+            show(reminder.title, reminder.message)
+        }, delay, TimeUnit.MILLISECONDS)
+    }
+
+    override fun cancel(reminder: Reminder) {
+        tasks.remove(reminder.id)?.cancel(false)
+    }
+
+    override fun rescheduleAll(reminders: List<Reminder>) {
+        tasks.values.forEach { it.cancel(false) }
+        tasks.clear()
+        reminders.forEach { schedule(it) }
+    }
+}
