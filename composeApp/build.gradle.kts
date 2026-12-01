@@ -35,6 +35,7 @@ kotlin {
                 implementation("com.google.firebase:firebase-firestore")
                 implementation("com.google.firebase:firebase-storage")
                 implementation("com.google.mlkit:text-recognition:16.0.0")
+                implementation("com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava")
             }
         }
         val desktopMain by getting {
@@ -43,6 +44,10 @@ kotlin {
             }
         }
     }
+}
+
+configurations.all {
+    exclude(group = "com.google.guava", module = "listenablefuture")
 }
 
 android {
