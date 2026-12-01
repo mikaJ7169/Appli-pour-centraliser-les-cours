@@ -61,11 +61,10 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
             HeroHeader(
                 eyebrow = "Entreprise",
-                title = "Projets",
-                subtitle = "Tes périodes d'alternance, photos, fichiers et comptes rendus"
+                title = "Projets"
             )
             if (periods.isEmpty()) {
-                Text("Aucun projet en entreprise. Ajoute ta période d'alternance avec le bouton +.")
+                Text("Aucun projet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(periods, key = { it.id }) { period ->

@@ -12,6 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+val Orange = Color(0xFFFF6900)
+private val OrangeDim = Color(0xFFCC5300)
 private val White = Color(0xFFF4F4F4)
 private val LightGray = Color(0xFFC9C9C9)
 private val MidGray = Color(0xFF8E8E8E)
@@ -20,11 +22,12 @@ private val DarkSurfaceVariant = Color(0xFF1D1D1D)
 private val DarkSurface = Color(0xFF151515)
 private val DarkBackground = Color(0xFF0A0A0A)
 
-private val MonoColors = darkColorScheme(
-    primary = White,
+private val Colors = darkColorScheme(
+    primary = Orange,
     onPrimary = Color(0xFF0A0A0A),
-    secondary = LightGray,
+    secondary = White,
     onSecondary = Color(0xFF0A0A0A),
+    tertiary = OrangeDim,
     background = DarkBackground,
     onBackground = White,
     surface = DarkSurface,
@@ -33,7 +36,7 @@ private val MonoColors = darkColorScheme(
     onSurfaceVariant = LightGray,
     outline = DarkOutline,
     outlineVariant = MidGray,
-    error = Color(0xFFD9D9D9),
+    error = Orange,
     onError = Color(0xFF0A0A0A)
 )
 
@@ -61,7 +64,7 @@ private val AppShapes = Shapes(
 @Composable
 fun StudentCompanionTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = MonoColors,
+        colorScheme = Colors,
         typography = AppTypography,
         shapes = AppShapes,
         content = content

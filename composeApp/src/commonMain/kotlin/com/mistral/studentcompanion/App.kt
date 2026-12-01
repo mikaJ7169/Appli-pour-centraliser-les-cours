@@ -1,6 +1,16 @@
 package com.mistral.studentcompanion
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
@@ -15,9 +25,14 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mistral.studentcompanion.ui.screens.CourseDetailScreen
@@ -25,22 +40,18 @@ import com.mistral.studentcompanion.ui.screens.CoursesScreen
 import com.mistral.studentcompanion.ui.screens.ScheduleScreen
 import com.mistral.studentcompanion.ui.screens.WorkDetailScreen
 import com.mistral.studentcompanion.ui.screens.WorkScreen
+import kotlinx.coroutines.launch
+
+object AppNavigation {
+    var pop: (() -> Boolean)? = null
+}
 
 sealed class Screen {
     data object WorkList : Screen()
-    data class WorkDetail(val periodId: Long) : Screen()
     data object CourseList : Screen()
-    data class CourseDetail(val courseId: Long) : Screen()
     data object Schedule : Screen()
-
-    val title: String
-        get() = when (this) {
-            WorkList -> "Travail"
-            is WorkDetail -> "Projet en entreprise"
-            CourseList -> "Cours"
-            is CourseDetail -> "Matière"
-            Schedule -> "Emploi du temps"
-        }
+    data class WorkDetail(val periodId: Long) : Screen()
+    data class CourseDetail(val courseId: Long) : Screen()
 }
 
 private data class Tab(val root: Screen, val label: String, val icon: ImageVector)
@@ -54,40 +65,53 @@ private val tabs = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(viewModel: AppViewModel) {
-    val stack = remember { mutableStateListOf<Screen>(Screen.WorkList) }
-    val current = stack.last()
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 0) { tabs.size }
+    var detail by remember { mutableStateOf<Screen?>(null) }
 
-    val currentRoot: Screen = when (current) {
-        is Screen.WorkDetail -> Screen.WorkList
-        is Screen.CourseDetail -> Screen.CourseList
-        else -> current
-    }
+    AppNavigation.pop = { if (detail != null) { detail = null; true } else false }
 
-    fun push(screen: Screen) {
-        stack.add(screen)
+    LaunchedEffect(pagerState.currentPage) {
+        detail = null
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(current.title, style = MaterialTheme.typography.titleLarge) },
+                title = {
+                    Text(
+                        text = when (val d = detail) {
+                            is Screen.WorkDetail -> "Projet"
+                            is Screen.CourseDetail -> "Matière"
+                            else -> tabs[pagerState.currentPage].label
+                        },
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
-                    if (stack.size > 1) {
-                        IconButton(onClick = { stack.removeAt(stack.lastIndex) }) {
+                    if (detail != null) {
+                        IconButton(onClick = { detail = null }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                )
             )
         },
         bottomBar = {
-            NavigationBar {
-                tabs.forEach { tab ->
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.background
+            ) {
+                tabs.forEachIndexed { index, tab ->
                     NavigationBarItem(
-                        selected = currentRoot == tab.root,
+                        selected = detail == null && pagerState.currentPage == index,
                         onClick = {
-                            stack.clear()
-                            stack.add(tab.root)
+                            detail = null
+                            scope.launch { pagerState.animateScrollToPage(index) }
                         },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) }
@@ -96,17 +120,49 @@ fun App(viewModel: AppViewModel) {
             }
         }
     ) { padding ->
-        androidx.compose.animation.Crossfade(
-            targetState = current,
-            animationSpec = androidx.compose.animation.core.tween(320),
-            modifier = Modifier.padding(padding)
-        ) { screen ->
-            when (screen) {
-                is Screen.WorkList -> WorkScreen(viewModel, onOpenPeriod = { push(Screen.WorkDetail(it)) })
-                is Screen.WorkDetail -> WorkDetailScreen(viewModel, screen.periodId)
-                is Screen.CourseList -> CoursesScreen(viewModel, onOpenCourse = { push(Screen.CourseDetail(it)) })
-                is Screen.CourseDetail -> CourseDetailScreen(viewModel, screen.courseId)
-                Screen.Schedule -> ScheduleScreen(viewModel)
+        Box(Modifier.padding(padding)) {
+            AnimatedContent(
+                targetState = detail,
+                transitionSpec = {
+                    if (targetState != null) {
+                        (slideInHorizontally(tween(320)) { it / 3 } + fadeIn(tween(320)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(280)) { -it / 4 } + fadeOut(tween(280))
+                            )
+                    } else {
+                        (slideInHorizontally(tween(320)) { -it / 3 } + fadeIn(tween(320)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(280)) { it / 4 } + fadeOut(tween(280))
+                            )
+                    }
+                },
+                label = "nav"
+            ) { current ->
+                if (current == null) {
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        key = { it }
+                    ) { page ->
+                        when (tabs[page].root) {
+                            Screen.WorkList -> WorkScreen(
+                                viewModel,
+                                onOpenPeriod = { detail = Screen.WorkDetail(it) }
+                            )
+                            Screen.CourseList -> CoursesScreen(
+                                viewModel,
+                                onOpenCourse = { detail = Screen.CourseDetail(it) }
+                            )
+                            Screen.Schedule -> ScheduleScreen(viewModel)
+                        }
+                    }
+                } else {
+                    when (val screen = current) {
+                        is Screen.WorkDetail -> WorkDetailScreen(viewModel, screen.periodId)
+                        is Screen.CourseDetail -> CourseDetailScreen(viewModel, screen.courseId)
+                        else -> {}
+                    }
+                }
             }
         }
     }

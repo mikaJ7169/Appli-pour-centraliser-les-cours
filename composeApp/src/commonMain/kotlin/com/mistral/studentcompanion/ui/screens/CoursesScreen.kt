@@ -53,8 +53,7 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
             HeroHeader(
                 eyebrow = "Études",
-                title = "Mes cours",
-                subtitle = "Tes matières et documents scannés"
+                title = "Mes cours"
             )
             if (!viewModel.isCloud) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +66,7 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
                 Spacer(Modifier.height(8.dp))
             }
             if (courses.isEmpty()) {
-                Text("Aucune matière. Ajoute ta première matière avec le bouton +.")
+                Text("Aucune matière.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->

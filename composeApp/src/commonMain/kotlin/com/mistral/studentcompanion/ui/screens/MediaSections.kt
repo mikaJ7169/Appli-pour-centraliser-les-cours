@@ -111,7 +111,7 @@ fun FolderBrowser(
         }
 
         if (items.isEmpty()) {
-            Text("Ce dossier est vide.", style = MaterialTheme.typography.bodySmall)
+            Text("Dossier vide.", style = MaterialTheme.typography.bodySmall)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.id }) { item ->

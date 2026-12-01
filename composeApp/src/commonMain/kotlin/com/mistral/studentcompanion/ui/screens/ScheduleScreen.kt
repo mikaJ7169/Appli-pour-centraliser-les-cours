@@ -65,8 +65,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
             HeroHeader(
                 eyebrow = "Organisation",
-                title = "Emploi du temps",
-                subtitle = "Créneaux, événements, évaluations et rappels"
+                title = "Emploi du temps"
             )
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 TextButton(onClick = {
@@ -89,7 +88,6 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     "creneaux" to "Créneaux",
-                    "evenements" to "Événements",
                     "evaluations" to "Évaluations",
                     "rappels" to "Rappels"
                 ).forEach { (key, label) ->
@@ -103,8 +101,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 animationSpec = androidx.compose.animation.core.tween(300)
             ) { current ->
                 when (current) {
-                    "creneaux" -> SlotsSection(viewModel, slots, courses)
-                    "evenements" -> EventsSection(viewModel, oneOff)
+                    "creneaux" -> SlotsSection(viewModel, slots, courses, oneOff)
                     "evaluations" -> ExamsSection(viewModel)
                     "rappels" -> RemindersSection(viewModel)
                 }
@@ -128,10 +125,13 @@ fun ScheduleScreen(viewModel: AppViewModel) {
 private fun SlotsSection(
     viewModel: AppViewModel,
     slots: List<ScheduleSlot>,
-    courses: List<com.mistral.studentcompanion.data.Course>
+    courses: List<com.mistral.studentcompanion.data.Course>,
+    events: List<com.mistral.studentcompanion.data.OneOffEvent>
 ) {
-    if (slots.isEmpty()) {
-        Text("Aucun créneau. Ajoute tes heures de cours avec le bouton + ou importe ton EDT en .ics depuis ton ENT/IUT.")
+    val now = System.currentTimeMillis()
+    val datedEvents = events.filter { it.timestamp >= now }.sortedBy { it.timestamp }.take(20)
+    if (slots.isEmpty() && datedEvents.isEmpty()) {
+        Text("Aucun créneau.")
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(dayNames.size, key = { it }) { dayIndex ->
@@ -147,37 +147,26 @@ private fun SlotsSection(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EventsSection(
-    viewModel: AppViewModel,
-    events: List<com.mistral.studentcompanion.data.OneOffEvent>
-) {
-    val now = System.currentTimeMillis()
-    val upcoming = events.filter { it.timestamp >= now }.sortedBy { it.timestamp }
-    if (upcoming.isEmpty()) {
-        Text("Aucun événement ponctuel. Ceux de ton .ics apparaissent ici (hors IE et rendez-vous).")
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(upcoming, key = { it.id }) { event ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(event.title, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            formatTimestamp(event.timestamp) +
-                                if (event.room.isNotBlank()) " · ${event.room}" else "",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    IconButton(onClick = { viewModel.deleteEvent(event) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+        if (datedEvents.isNotEmpty()) {
+            item { Text("Séances à venir", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            items(datedEvents, key = { it.id }) { event ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(event.title, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                formatTimestamp(event.timestamp) +
+                                    if (event.room.isNotBlank()) " · ${event.room}" else "",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        IconButton(onClick = { viewModel.deleteEvent(event) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                        }
                     }
                 }
             }

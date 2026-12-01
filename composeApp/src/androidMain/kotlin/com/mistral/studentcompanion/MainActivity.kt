@@ -2,6 +2,7 @@ package com.mistral.studentcompanion
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.OnBackPressedCallback
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -27,6 +28,12 @@ class MainActivity : ComponentActivity() {
             ocr = MlKitOcr(),
             opener = AndroidUrlOpener(this)
         )
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (AppNavigation.pop?.invoke() != true) finish()
+            }
+        })
 
         setContent {
             StudentCompanionTheme {
