@@ -1,0 +1,45 @@
+name: Build APK + PC
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: APK Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :composeApp:assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: appli-android-apk
+          path: composeApp/build/outputs/apk/debug/*.apk
+
+  desktop:
+    name: Installateur PC (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Build Windows
+        run: gradlew.bat :composeApp:packageDistributionForCurrentOS --stacktrace
+      - name: Upload installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: appli-pc-windows
+          path: composeApp/build/compose/binaries/
