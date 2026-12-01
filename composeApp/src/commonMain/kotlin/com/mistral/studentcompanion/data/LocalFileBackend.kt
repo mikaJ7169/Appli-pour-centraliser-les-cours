@@ -85,7 +85,8 @@ class LocalFileBackend(private val dataFile: File) : Backend {
 
     override suspend fun uploadFile(name: String, bytes: ByteArray): String {
         val mediaDir = File(dataFile.parentFile, "media").apply { mkdirs() }
-        val file = File(mediaDir, "${counter.get()}_$name")
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val file = File(mediaDir, "${counter.get()}_$safe")
         file.writeBytes(bytes)
         counter.incrementAndGet()
         return file.toURI().toString()

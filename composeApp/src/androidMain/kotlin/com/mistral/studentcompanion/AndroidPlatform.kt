@@ -2,6 +2,7 @@ package com.mistral.studentcompanion
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,8 +68,7 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
         val cb = pendingFile
         pendingFile = null
         if (uri != null) {
-            val name = uri.lastPathSegment ?: "fichier"
-            cb?.invoke(uriBytes(uri), name)
+            cb?.invoke(uriBytes(uri), displayNameOf(uri))
         } else {
             cb?.invoke(null, null)
         }
@@ -82,6 +82,14 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
     private fun uriBytes(uri: Uri): ByteArray? = runCatching {
         activity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
     }.getOrNull()
+
+    private fun displayNameOf(uri: Uri): String = runCatching {
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+            } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+    }.getOrNull() ?: "fichier"
 
     override fun pickImage(onResult: (ByteArray?) -> Unit) {
         val dir = activity.getFileStreamPath("scans").apply { mkdirs() }
@@ -112,23 +120,44 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
 class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {
 
     override fun open(url: String) {
-        runCatching {
-            val intent = if (url.startsWith("file://")) {
-                val file = File(android.net.Uri.parse(url).path ?: return)
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    activity, activity.packageName + ".fileprovider", file
+        when {
+            url.startsWith("file:") -> openLocal(url)
+            url.startsWith("http") -> Thread { runCatching { downloadAndOpen(url) } }.start()
+            else -> runCatching {
+                activity.startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(url)
+                    ).apply { addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 )
-                android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, mimeFor(file.name))
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-            } else {
-                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
             }
-            activity.startActivity(intent)
         }
+    }
+
+    private fun openLocal(url: String) {
+        val file = File(java.net.URI(url))
+        openCached(file.name, file.readBytes())
+    }
+
+    private fun downloadAndOpen(url: String) {
+        val bytes = java.net.URL(url).openStream().use { it.readBytes() }
+        val name = url.substringAfterLast('/').substringBefore('?').ifBlank { "fichier" }
+        openCached(name, bytes)
+    }
+
+    private fun openCached(name: String, bytes: ByteArray) {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val safe = "open_${System.currentTimeMillis()}${if (ext.isNotBlank()) ".$ext" else ""}"
+        val file = File(activity.cacheDir, safe)
+        file.writeBytes(bytes)
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            activity, activity.packageName + ".fileprovider", file
+        )
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeFor(file.name))
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(android.content.Intent.createChooser(intent, "Ouvrir avec"))
     }
 
     private fun mimeFor(name: String): String {
@@ -143,10 +172,14 @@ class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {
             "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             "ppt" -> "application/vnd.ms-powerpoint"
             "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-            "glb", "gltf" -> "model/gltf-binary"
-            "obj" -> "text/plain"
+            "glb" -> "model/gltf-binary"
+            "gltf" -> "model/gltf+json"
+            "obj", "ply", "dae" -> "model/vnd.collada+xml"
             "stl" -> "application/sla"
             "step", "stp" -> "application/step"
+            "3mf" -> "model/3mf"
+            "blend", "fbx", "skp" -> "application/octet-stream"
+            "pdf" -> "application/pdf"
             "md" -> "text/markdown"
             else -> "*/*"
         }

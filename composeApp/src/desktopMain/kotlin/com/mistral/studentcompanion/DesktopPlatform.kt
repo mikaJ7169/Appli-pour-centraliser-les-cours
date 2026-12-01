@@ -105,9 +105,8 @@ class DesktopUrlOpener : UrlOpener {
         runCatching {
             if (java.awt.Desktop.isDesktopSupported()) {
                 val desktop = java.awt.Desktop.getDesktop()
-                if (url.startsWith("file://")) {
-                    val path = java.net.URI(url).path
-                    desktop.open(File(path))
+                if (url.startsWith("file")) {
+                    desktop.open(File(java.net.URI(url)))
                 } else {
                     desktop.browse(java.net.URI(url))
                 }
