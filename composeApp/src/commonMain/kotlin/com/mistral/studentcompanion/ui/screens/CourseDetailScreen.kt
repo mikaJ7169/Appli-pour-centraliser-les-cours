@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.UploadFile
@@ -18,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,10 +37,11 @@ import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
 import com.mistral.studentcompanion.data.CourseDocument
 import com.mistral.studentcompanion.formatDateShort
+import com.mistral.studentcompanion.shortCourseName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
+fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Unit) {
     val courses by viewModel.courses.collectAsState()
     val documents by viewModel.documentsFor(courseId).collectAsState()
     val scanning by viewModel.scanning.collectAsState()
@@ -53,10 +56,17 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         course?.let {
-            Text("MATIÈRE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(it.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp))
-            if (it.teacher.isNotBlank()) {
-                Text("Enseignant : ${it.teacher}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalIconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text("MATIÈRE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(shortCourseName(it.name), style = MaterialTheme.typography.displaySmall)
+                    if (it.teacher.isNotBlank()) {
+                        Text("Enseignant : ${it.teacher}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))

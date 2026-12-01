@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
@@ -47,7 +48,7 @@ import com.mistral.studentcompanion.parseDateOnly
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
+fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
     val workItems by viewModel.workItemsFor(periodId).collectAsState()
     val allTasks by viewModel.workTasks.collectAsState()
@@ -65,6 +66,11 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
     val folders = items.map { it.folder }.distinct()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        if (period == null) {
+            androidx.compose.material3.FilledTonalIconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+            }
+        }
         period?.let { p -> Box(Modifier.fillMaxWidth().height(220.dp)) {
             if (p.coverUrl.isNotBlank()) {
                 RemoteImage(
@@ -93,6 +99,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.TopStart)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
             }
             androidx.compose.material3.FilledTonalIconButton(
                 onClick = { showEditProject = true },

@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -140,20 +137,10 @@ fun App(viewModel: AppViewModel) {
                             }
                         }
                     } else {
-                        Box {
-                            when (val screen = current) {
-                                is Screen.WorkDetail -> WorkDetailScreen(viewModel, screen.periodId)
-                                is Screen.CourseDetail -> CourseDetailScreen(viewModel, screen.courseId)
-                                else -> {}
-                            }
-                            FilledTonalIconButton(
-                                onClick = { detail = null },
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(12.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                            }
+                        when (val screen = current) {
+                            is Screen.WorkDetail -> WorkDetailScreen(viewModel, screen.periodId, onBack = { detail = null })
+                            is Screen.CourseDetail -> CourseDetailScreen(viewModel, screen.courseId, onBack = { detail = null })
+                            else -> {}
                         }
                     }
                 }
