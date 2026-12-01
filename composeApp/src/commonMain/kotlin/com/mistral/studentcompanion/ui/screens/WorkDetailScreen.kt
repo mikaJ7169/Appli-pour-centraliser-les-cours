@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
 import com.mistral.studentcompanion.data.WorkItem
 import com.mistral.studentcompanion.formatDateShort
+import com.mistral.studentcompanion.parseDateOnly
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
