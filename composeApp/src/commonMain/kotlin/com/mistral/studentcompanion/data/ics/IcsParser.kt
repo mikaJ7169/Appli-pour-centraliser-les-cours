@@ -1,10 +1,8 @@
 package com.mistral.studentcompanion.data.ics
 
 import com.mistral.studentcompanion.data.OneOffEvent
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 import java.util.TimeZone
 
 data class IcsImportResult(
@@ -112,13 +110,39 @@ object IcsParser {
         }
     }
 
+    private val compactDateTime = Regex("""(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})""")
+    private val isoDateTime = Regex("""(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})""")
+    private val compactDateOnly = Regex("""(\d{4})(\d{2})(\d{2})""")
+
     private fun parseIcsDate(value: String): Date? {
-        val v = value.substringAfter(":", "").trim()
-        return when {
-            v.endsWith("Z") -> SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US)
-                .apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(v)
-            v.contains("T") -> SimpleDateFormat("yyyyMMdd'T'HHmmss", Locale.US).parse(v)
-            else -> SimpleDateFormat("yyyyMMdd", Locale.US).parse(v)
+        val isUtc = value.trim().endsWith("Z", ignoreCase = true)
+
+        fun buildDate(y: Int, mo: Int, d: Int, h: Int, mi: Int, s: Int, utc: Boolean): Date {
+            val cal = Calendar.getInstance()
+            if (utc) cal.timeZone = TimeZone.getTimeZone("UTC")
+            cal.set(y, mo - 1, d, h, mi, s)
+            cal.set(Calendar.MILLISECOND, 0)
+            return cal.time
         }
+
+        compactDateTime.find(value)?.let { m ->
+            return buildDate(
+                m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt(),
+                m.groupValues[4].toInt(), m.groupValues[5].toInt(), m.groupValues[6].toInt(), isUtc
+            )
+        }
+        isoDateTime.find(value)?.let { m ->
+            return buildDate(
+                m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt(),
+                m.groupValues[4].toInt(), m.groupValues[5].toInt(), m.groupValues[6].toInt(), isUtc
+            )
+        }
+        compactDateOnly.find(value)?.let { m ->
+            return buildDate(
+                m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt(),
+                0, 0, 0, false
+            )
+        }
+        return null
     }
 }
