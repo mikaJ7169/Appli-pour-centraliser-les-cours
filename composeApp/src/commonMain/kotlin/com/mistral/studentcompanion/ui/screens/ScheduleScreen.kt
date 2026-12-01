@@ -48,6 +48,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     val slots by viewModel.schedule.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val oneOff by viewModel.oneOffEvents.collectAsState()
+    val importError by viewModel.importError.collectAsState()
     var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var showAddSlot by remember { mutableStateOf(false) }
@@ -75,6 +76,9 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             }
             importStatus?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            importError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
             Spacer(Modifier.height(8.dp))

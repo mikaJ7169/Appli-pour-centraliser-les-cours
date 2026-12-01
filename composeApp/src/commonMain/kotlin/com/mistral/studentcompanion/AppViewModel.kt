@@ -218,8 +218,12 @@ class AppViewModel(
         refresh()
     }
 
+    private val _importError = MutableStateFlow<String?>(null)
+    val importError: StateFlow<String?> = _importError
+
     fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int, rdvs: Int) -> Unit) = scope.launch {
         if (bytes == null) return@launch
+        try {
         val result = IcsParser.parse(String(bytes))
         val byName = _courses.value.associate { it.name to it.id }.toMutableMap()
         var examCount = 0
@@ -275,6 +279,11 @@ class AppViewModel(
         }
         refresh()
         onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
+        _importError.value = null
+        } catch (e: Exception) {
+            _importError.value = "Erreur d'import : " + (e.message ?: e::class.simpleName)
+            e.printStackTrace()
+        }
     }
 
     data class Detected(val isExam: Boolean, val isRdv: Boolean, val cleaned: String)
