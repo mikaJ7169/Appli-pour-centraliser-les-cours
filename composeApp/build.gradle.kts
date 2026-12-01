@@ -78,7 +78,7 @@ compose.desktop {
             windows {
                 menu = true
                 shortcut = true
-                upgradeUuid = "6f9a2c4e-8b3d-4f7a-9c21-altego000001"
+                upgradeUuid = "6f9a2c4e-8b3d-4f7a-9c21-0a1b2c3d4e5f"
                 menuGroup = "ALTEGO"
             }
         }
