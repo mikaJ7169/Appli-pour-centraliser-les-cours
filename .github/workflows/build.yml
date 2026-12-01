@@ -62,19 +62,23 @@ jobs:
           path: dist-win
       - name: Publier sur la branche releases
         run: |
-          cp dist/composeApp-debug.apk ALTEGO-android.apk
-          find dist-win -name "*.msi" -exec cp {} ALTEGO-pc.msi \;
-          find dist-win -name "*.exe" -exec cp {} ALTEGO-pc.exe \;
-          echo "$(date -u +%Y-%m-%dT%H:%M)" > BUILD_INFO.txt
+          mkdir -p /tmp/out
+          cp dist/composeApp-debug.apk /tmp/out/ALTEGO-android.apk
+          find dist-win -name "*.msi" -exec cp {} /tmp/out/ALTEGO-pc.msi \;
+          find dist-win -name "*.exe" -exec cp {} /tmp/out/ALTEGO-pc.exe \;
+          echo "Binaires générés le $(date -u +%Y-%m-%d à %H:%M UTC)" > /tmp/out/BUILD_INFO.txt
+          rm -rf dist dist-win ALTEGO-android.apk ALTEGO-pc.msi ALTEGO-pc.exe
           git config user.name "ALTEGO CI"
           git config user.email "ci@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
           if git ls-remote --exit-code --heads origin releases > /dev/null; then
-            git fetch origin releases && git switch releases
+            git fetch origin releases
+            git switch -f releases
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           else
             git switch --orphan releases
           fi
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name ALTEGO-android.apk ! -name ALTEGO-pc.msi ! -name ALTEGO-pc.exe ! -name BUILD_INFO.txt -exec rm -rf {} +
+          cp /tmp/out/* .
           git add -A
           git commit -m "Binaires $(date -u +%Y-%m-%d)" || true
           git push -f origin releases
