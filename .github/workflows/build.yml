@@ -37,7 +37,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
       - name: Build Windows
-        run: gradlew.bat :composeApp:packageDistributionForCurrentOS --stacktrace
+        run: .\gradlew.bat :composeApp:packageDistributionForCurrentOS --stacktrace
       - name: Upload installateur
         uses: actions/upload-artifact@v4
         with:
