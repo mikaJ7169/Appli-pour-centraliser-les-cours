@@ -43,3 +43,38 @@ jobs:
         with:
           name: appli-pc-windows
           path: composeApp/build/compose/binaries/
+
+  publish:
+    name: Publication téléchargement direct
+    runs-on: ubuntu-latest
+    needs: [android, desktop]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: appli-android-apk
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: appli-pc-windows
+          path: dist-win
+      - name: Publier sur la branche releases
+        run: |
+          cp dist/composeApp-debug.apk ALTEGO-android.apk
+          find dist-win -name "*.msi" -exec cp {} ALTEGO-pc.msi \;
+          find dist-win -name "*.exe" -exec cp {} ALTEGO-pc.exe \;
+          echo "$(date -u +%Y-%m-%dT%H:%M)" > BUILD_INFO.txt
+          git config user.name "ALTEGO CI"
+          git config user.email "ci@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          if git ls-remote --exit-code --heads origin releases > /dev/null; then
+            git fetch origin releases && git switch releases
+          else
+            git switch --orphan releases
+          fi
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name ALTEGO-android.apk ! -name ALTEGO-pc.msi ! -name ALTEGO-pc.exe ! -name BUILD_INFO.txt -exec rm -rf {} +
+          git add -A
+          git commit -m "Binaires $(date -u +%Y-%m-%d)" || true
+          git push -f origin releases
