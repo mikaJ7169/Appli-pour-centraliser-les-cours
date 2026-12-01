@@ -170,7 +170,11 @@ private fun PeriodCard(
                     )
                 }
                 Text(
-                    "${period.company} · du ${formatDateShort(period.startDate)} au ${formatDateShort(period.endDate)}",
+                    listOfNotNull(
+                        period.company.ifBlank { null },
+                        if (period.startDate > 0) "du ${formatDateShort(period.startDate)}" +
+                            if (period.endDate > 0) " au ${formatDateShort(period.endDate)}" else "" else null
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -195,31 +199,31 @@ private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Un
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouveau projet en entreprise") },
+        title = { Text("Nouveau projet") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Intitulé (ex: Alternance 2025-2026)") },
+                    label = { Text("Intitulé") },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = company,
                     onValueChange = { company = it },
-                    label = { Text("Entreprise") },
+                    label = { Text("Entreprise (optionnel)") },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = start,
                     onValueChange = { start = it },
-                    label = { Text("Début (jj/mm/aaaa)") },
+                    label = { Text("Début (jj/mm/aaaa, optionnel)") },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = end,
                     onValueChange = { end = it },
-                    label = { Text("Fin (jj/mm/aaaa)") },
+                    label = { Text("Fin (jj/mm/aaaa, optionnel)") },
                     singleLine = true
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -227,17 +231,16 @@ private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Un
         },
         confirmButton = {
             TextButton(onClick = {
-                val s = parseDateOnly(start)
-                val e = parseDateOnly(end)
                 when {
                     title.isBlank() -> error = "L'intitulé est obligatoire."
-                    s == null || e == null -> error = "Format attendu : jj/mm/aaaa"
+                    start.isNotBlank() && parseDateOnly(start) == null -> error = "Format : jj/mm/aaaa"
+                    end.isNotBlank() && parseDateOnly(end) == null -> error = "Format : jj/mm/aaaa"
                     else -> onConfirm(
                         WorkPeriod(
                             title = title.trim(),
                             company = company.trim(),
-                            startDate = s,
-                            endDate = e
+                            startDate = parseDateOnly(start) ?: 0L,
+                            endDate = parseDateOnly(end) ?: 0L
                         )
                     )
                 }

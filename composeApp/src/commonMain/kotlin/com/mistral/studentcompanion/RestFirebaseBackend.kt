@@ -27,20 +27,10 @@ import java.net.http.HttpResponse
  *   apiKey=TA_CLE_API_WEB
  *   storageBucket=ton-projet.appspot.com
  */
-class RestFirebaseBackend(configFile: File) : Backend {
+class RestFirebaseBackend(private val projectId: String, private val apiKey: String, bucket: String? = null) : Backend {
 
     private val http: HttpClient = HttpClient.newHttpClient()
-    private val projectId: String
-    private val apiKey: String
-    private val bucket: String
-
-    init {
-        val props = java.util.Properties()
-        configFile.inputStream().use { props.load(it) }
-        projectId = props.getProperty("projectId") ?: error("projectId manquant")
-        apiKey = props.getProperty("apiKey") ?: error("apiKey manquante")
-        bucket = props.getProperty("storageBucket") ?: "$projectId.appspot.com"
-    }
+    private val bucket: String = bucket ?: "$projectId.appspot.com"
 
     private fun baseUrl(kind: Kind): String =
         "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/${collectionName(kind)}"

@@ -37,12 +37,10 @@ import com.mistral.studentcompanion.ui.theme.StudentCompanionTheme
 import java.io.File
 
 fun main() {
-    val backend = RestFirebaseBackend.createOrNull()
-        ?: LocalFileBackend(
-            File(System.getProperty("user.home"), ".student-companion/data.json")
-        )
+    val home = File(System.getProperty("user.home"), ".student-companion")
     val viewModel = AppViewModel(
-        backend = backend,
+        settings = AppSettings(File(home, "settings.properties")),
+        dataDir = home,
         notifier = DesktopNotifier(),
         files = DesktopFileGateway(),
         ocr = NoopOcr(),

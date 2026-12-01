@@ -1,6 +1,8 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +33,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
@@ -50,18 +54,46 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
     var selectedFolder by remember { mutableStateOf("Général") }
     var showAddNote by remember { mutableStateOf(false) }
     var showAddTask by remember { mutableStateOf(false) }
+    var showEditProject by remember { mutableStateOf(false) }
 
     val folders = items.map { it.folder }.distinct()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        period?.let {
-            Text("PROJET", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(it.title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp))
-            Text(
-                "${it.company} · du ${formatDateShort(it.startDate)} au ${formatDateShort(it.endDate)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Box(Modifier.fillMaxWidth()) {
+            if (period?.coverUrl?.isNotBlank() == true) {
+                RemoteImage(
+                    url = period.coverUrl,
+                    contentDescription = "Photo de couverture",
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            1.0f to MaterialTheme.colorScheme.background
+                        )
+                    )
+                )
+            }
+            Column(Modifier.align(Alignment.BottomStart)) {
+                Text("PROJET", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(period.title, style = MaterialTheme.typography.displaySmall)
+                Text(
+                    listOfNotNull(
+                        period.company.ifBlank { null },
+                        if (period.startDate > 0) "du ${formatDateShort(period.startDate)}" +
+                            if (period.endDate > 0) " au ${formatDateShort(period.endDate)}" else "" else null
+                    ).joinToString(" · ").ifBlank { " " },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = { showEditProject = true },
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Icon(Icons.Filled.Edit, contentDescription = "Modifier le projet")
+            }
         }
         Spacer(Modifier.height(12.dp))
 
@@ -96,11 +128,7 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
             }
         }
 
-        if (period != null) {
-            TextButton(onClick = {
-                viewModel.files.pickMedia { bytes, _, _ -> viewModel.setPeriodCover(period, bytes) }
-            }) { Text("🖼 Choisir la photo de couverture") }
-        }
+        Spacer(Modifier.height(12.dp))
 
         Spacer(Modifier.height(16.dp))
 
@@ -159,6 +187,20 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
         )
     }
 
+    if (showEditProject && period != null) {
+        EditProjectDialog(
+            period = period,
+            onDismiss = { showEditProject = false },
+            onSave = { updated ->
+                viewModel.updatePeriod(updated)
+                showEditProject = false
+            },
+            onPickCoverRequest = {
+                viewModel.files.pickMedia { bytes, _, _ -> viewModel.setPeriodCover(period, bytes) }
+            }
+        )
+    }
+
     if (showAddTask) {
         AddTaskDialog(
             onDismiss = { showAddTask = false },
@@ -196,6 +238,78 @@ private fun WorkItem.toUi() = UiItem(
     text = text,
     url = fileUrl
 )
+
+@Composable
+private fun EditProjectDialog(
+    period: com.mistral.studentcompanion.data.WorkPeriod,
+    onDismiss: () -> Unit,
+    onSave: (com.mistral.studentcompanion.data.WorkPeriod) -> Unit,
+    onPickCoverRequest: () -> Unit
+) {
+    var title by remember { mutableStateOf(period.title) }
+    var company by remember { mutableStateOf(period.company) }
+    var start by remember { mutableStateOf(if (period.startDate > 0) formatDateShort(period.startDate) else "") }
+    var end by remember { mutableStateOf(if (period.endDate > 0) formatDateShort(period.endDate) else "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Modifier le projet") },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Intitulé") },
+                    singleLine = true
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = company,
+                    onValueChange = { company = it },
+                    label = { Text("Entreprise (optionnel)") },
+                    singleLine = true
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = start,
+                    onValueChange = { start = it },
+                    label = { Text("Début (jj/mm/aaaa, optionnel)") },
+                    singleLine = true
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = end,
+                    onValueChange = { end = it },
+                    label = { Text("Fin (jj/mm/aaaa, optionnel)") },
+                    singleLine = true
+                )
+                androidx.compose.material3.TextButton(onClick = {
+                    onDismiss()
+                    onPickCoverRequest()
+                }) { Text("🖼 Changer la photo de couverture") }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                when {
+                    title.isBlank() -> error = "L'intitulé est obligatoire."
+                    start.isNotBlank() && parseDateOnly(start) == null -> error = "Format : jj/mm/aaaa"
+                    end.isNotBlank() && parseDateOnly(end) == null -> error = "Format : jj/mm/aaaa"
+                    else -> onSave(
+                        period.copy(
+                            title = title.trim(),
+                            company = company.trim(),
+                            startDate = parseDateOnly(start) ?: 0L,
+                            endDate = parseDateOnly(end) ?: 0L
+                        )
+                    )
+                }
+            }) { Text("Enregistrer") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
+}
 
 @Composable
 private fun AddTaskDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {

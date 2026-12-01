@@ -40,7 +40,6 @@ import com.mistral.studentcompanion.data.Course
 @Composable
 fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
-    val documents by viewModel.documents.collectAsState()
     var showAddCourse by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -70,8 +69,7 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->
-                    val count = documents.count { it.courseId == course.id }
-                    CourseCard(course = course, documentCount = count) {
+                    CourseCard(course = course) {
                         onOpenCourse(course.id)
                     }
                 }
@@ -92,20 +90,14 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CourseCard(course: Course, documentCount: Int, onOpen: () -> Unit) {
+private fun CourseCard(course: Course, onOpen: () -> Unit) {
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().fadeIn()) {
         Row(
-            Modifier.fillMaxWidth().padding(16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text(course.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "$documentCount document(s) scanné(s)",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+            Text(course.name, style = MaterialTheme.typography.titleMedium)
             Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
         }
     }

@@ -1,6 +1,7 @@
 package com.mistral.studentcompanion.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -13,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val Orange = Color(0xFFFF6900)
-private val OrangeDim = Color(0xFFCC5300)
+
 private val White = Color(0xFFF4F4F4)
 private val LightGray = Color(0xFFC9C9C9)
 private val MidGray = Color(0xFF8E8E8E)
@@ -22,12 +23,12 @@ private val DarkSurfaceVariant = Color(0xFF1D1D1D)
 private val DarkSurface = Color(0xFF151515)
 private val DarkBackground = Color(0xFF0A0A0A)
 
-private val Colors = darkColorScheme(
-    primary = Orange,
+private fun scheme(accent: Color, accentDim: Color): ColorScheme = darkColorScheme(
+    primary = accent,
     onPrimary = Color(0xFF0A0A0A),
     secondary = White,
     onSecondary = Color(0xFF0A0A0A),
-    tertiary = OrangeDim,
+    tertiary = accentDim,
     background = DarkBackground,
     onBackground = White,
     surface = DarkSurface,
@@ -36,9 +37,21 @@ private val Colors = darkColorScheme(
     onSurfaceVariant = LightGray,
     outline = DarkOutline,
     outlineVariant = MidGray,
-    error = Orange,
+    error = accent,
     onError = Color(0xFF0A0A0A)
 )
+
+val ThemeOptions = listOf(
+    "orange" to "Orange",
+    "mono" to "Mono",
+    "ice" to "Ice"
+)
+
+private fun schemeFor(name: String): ColorScheme = when (name) {
+    "mono" -> scheme(Color(0xFFF4F4F4), Color(0xFFC9C9C9))
+    "ice" -> scheme(Color(0xFF9CC7FF), Color(0xFF5C8FC7))
+    else -> scheme(Orange, Color(0xFFCC5300))
+}
 
 private val AppTypography = Typography(
     displayLarge = TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp),
@@ -62,9 +75,9 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun StudentCompanionTheme(content: @Composable () -> Unit) {
+fun StudentCompanionTheme(themeName: String = "orange", content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = Colors,
+        colorScheme = schemeFor(themeName),
         typography = AppTypography,
         shapes = AppShapes,
         content = content

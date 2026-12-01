@@ -60,12 +60,13 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var showAddSlot by remember { mutableStateOf(false) }
+    var showFabMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
             if (section == "creneaux") {
-                FloatingActionButton(onClick = { showAddSlot = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Ajouter un créneau")
+                FloatingActionButton(onClick = { showFabMenu = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Ajouter")
                 }
             }
         }
@@ -75,16 +76,6 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 eyebrow = "Organisation",
                 title = "Emploi du temps"
             )
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = {
-                    viewModel.files.pickFile { bytes, _ ->
-                        viewModel.importIcs(bytes) { s, e, ie, rdv ->
-                            importStatus = "Import : $s créneaux, $e événements, " +
-                                "$ie évaluation(s) IE, $rdv rendez-vous détecté(s)."
-                        }
-                    }
-                }) { Text("📥 Importer .ics") }
-            }
             importStatus?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
@@ -115,6 +106,32 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 }
             }
         }
+    }
+
+    if (showFabMenu) {
+        AlertDialog(
+            onDismissRequest = { showFabMenu = false },
+            title = { Text("Ajouter") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        showFabMenu = false
+                        showAddSlot = true
+                    }) { Text("Créer un créneau") }
+                    TextButton(onClick = {
+                        showFabMenu = false
+                        viewModel.files.pickFile { bytes, _ ->
+                            viewModel.importIcs(bytes) { s, e, ie, rdv ->
+                                importStatus = "Import : $s créneaux, $e événements, " +
+                                    "$ie évaluation(s), $rdv rendez-vous."
+                            }
+                        }
+                    }) { Text("Importer un fichier .ics") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showFabMenu = false }) { Text("Annuler") } }
+        )
     }
 
     if (showAddSlot) {

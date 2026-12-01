@@ -8,7 +8,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
-import com.mistral.studentcompanion.data.LocalFileBackend
 import com.mistral.studentcompanion.notifications.AndroidNotifier
 import com.mistral.studentcompanion.ui.theme.StudentCompanionTheme
 import java.io.File
@@ -19,10 +18,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestNeededPermissions()
 
-        val backend = runCatching { FirebaseBackend() }
-            .getOrElse { LocalFileBackend(File(filesDir, "data.json")) }
         val viewModel = AppViewModel(
-            backend = backend,
+            settings = AppSettings(File(filesDir, "settings.properties")),
+            dataDir = filesDir,
             notifier = AndroidNotifier(this),
             files = AndroidFileGateway(this),
             ocr = MlKitOcr(),

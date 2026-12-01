@@ -28,6 +28,7 @@ import com.mistral.studentcompanion.platform.Notifier
 import com.mistral.studentcompanion.platform.Ocr
 import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.CoroutineScope
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,12 +36,52 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class AppViewModel(
-    val backend: Backend,
+    val settings: AppSettings,
+    private val dataDir: File,
     private val notifier: Notifier,
     val files: FileGateway,
     private val ocr: Ocr,
     private val opener: UrlOpener
 ) {
+
+    var backend: Backend = createBackendFromSettings()
+        private set
+
+    val theme = MutableStateFlow(settings.get("theme") ?: "orange")
+
+    private fun createBackendFromSettings(): Backend {
+        val projectId = settings.get("cloud_projectId")
+        val apiKey = settings.get("cloud_apiKey")
+        if (projectId != null && apiKey != null) {
+            runCatching { RestFirebaseBackend(projectId, apiKey, settings.get("cloud_bucket")) }.getOrNull()?.let { return it }
+        }
+        return LocalFileBackend(File(dataDir, "data.json"))
+    }
+
+    fun connectCloud(projectId: String, apiKey: String, bucket: String?): Boolean {
+        val candidate = runCatching {
+            RestFirebaseBackend(projectId.trim(), apiKey.trim(), bucket?.trim()?.ifBlank { null })
+        }.getOrNull() ?: return false
+        settings.set("cloud_projectId", projectId.trim())
+        settings.set("cloud_apiKey", apiKey.trim())
+        if (bucket.isNullOrBlank()) settings.set("cloud_bucket", null) else settings.set("cloud_bucket", bucket.trim())
+        backend = candidate
+        refresh()
+        return true
+    }
+
+    fun disconnectCloud() {
+        settings.set("cloud_projectId", null)
+        settings.set("cloud_apiKey", null)
+        settings.set("cloud_bucket", null)
+        backend = LocalFileBackend(File(dataDir, "data.json"))
+        refresh()
+    }
+
+    fun setTheme(name: String) {
+        theme.value = name
+        settings.set("theme", name)
+    }
 
     fun openFile(url: String) {
         if (url.isNotBlank()) opener.open(url)
@@ -77,7 +118,7 @@ class AppViewModel(
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
 
-    val isCloud: Boolean = backend !is com.mistral.studentcompanion.data.LocalFileBackend
+    val isCloud: Boolean get() = backend !is LocalFileBackend
 
     init {
         refresh()
@@ -441,6 +482,17 @@ class AppViewModel(
         val updated = task.copy(done = !task.done)
         put(updated)
         _workTasks.value = _workTasks.value.map { if (it.id == updated.id) updated else it }
+    }
+
+    fun renameTask(task: WorkTask, newTitle: String) = scope.launch {
+        val updated = task.copy(title = newTitle)
+        put(updated)
+        _workTasks.value = _workTasks.value.map { if (it.id == updated.id) updated else it }
+    }
+
+    fun updatePeriod(updated: WorkPeriod) = scope.launch {
+        put(updated)
+        _workPeriods.value = _workPeriods.value.map { if (it.id == updated.id) updated else it }
     }
 
     fun deleteTask(task: WorkTask) = scope.launch {
