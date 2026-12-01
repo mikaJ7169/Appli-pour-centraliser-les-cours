@@ -36,7 +36,7 @@ fun minutesOfDay(timestamp: Long): Int {
 }
 
 fun shortCourseName(name: String): String {
-    val tokens = name.split(Regex("[\\s/:]+")).filter { it.isNotBlank() }
+    val tokens = cleanCourseTokens(name)
     val code = tokens.firstOrNull { Regex("^[A-Za-z]{2,5}$").matches(it) }
     return when {
         code != null -> code.uppercase()
@@ -44,6 +44,14 @@ fun shortCourseName(name: String): String {
         else -> name
     }
 }
+
+private fun cleanCourseTokens(name: String): List<String> =
+    name.split(Regex("[\\s/:]+")).filter { it.isNotBlank() }
+        .filter { !Regex("^R\\d", RegexOption.IGNORE_CASE).matches(it) }
+        .filter { it.lowercase() !in noiseTokens }
+
+fun cleanCourseName(name: String): String =
+    cleanCourseTokens(name).joinToString(" ").ifBlank { name }
 
 private val courseTypes = setOf("cm", "tp", "td", "tdm", "amphi")
 private val noiseTokens = setOf("alt", "altn", "alternant", "ie", "ie1", "ie2", "ie3", "ds", "cc")

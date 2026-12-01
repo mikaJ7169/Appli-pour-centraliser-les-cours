@@ -283,12 +283,17 @@ class AppViewModel(
         }
         try {
         val result = IcsParser.parse(String(bytes))
-        val byName = _courses.value.associate { it.name to it.id }.toMutableMap()
+        val byName = _courses.value.associate {
+            shortCourseName(cleanCourseName(it.name)) to it.id
+        }.toMutableMap()
         var examCount = 0
-        suspend fun courseIdFor(name: String): Long = byName.getOrPut(name) {
-            val saved = put(Course(name = name)) as Course
-            _courses.value = listOf(saved) + _courses.value
-            saved.id
+        suspend fun courseIdFor(name: String): Long {
+            val key = shortCourseName(cleanCourseName(name)).ifBlank { name }
+            return byName.getOrPut(key) {
+                val saved = put(Course(name = key)) as Course
+                _courses.value = listOf(saved) + _courses.value
+                saved.id
+            }
         }
         var slotCount = 0
         for (slot in result.weeklySlots) {

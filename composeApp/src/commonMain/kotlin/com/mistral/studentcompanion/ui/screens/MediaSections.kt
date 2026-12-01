@@ -1,12 +1,14 @@
 package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -28,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,13 +77,17 @@ fun FolderBrowser(
     onDeleteItem: (UiItem) -> Unit
 ) {
     var showAddFolder by remember { mutableStateOf(false) }
-    val uniqueFolders = (listOf("Général") + folders).distinct()
+    val extraFolders = remember { mutableStateListOf<String>() }
+    val uniqueFolders = (listOf("Général") + folders + extraFolders).distinct()
 
     Column {
         Text("Dossiers", style = MaterialTheme.typography.titleMedium)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(vertical = 8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = 8.dp)
         ) {
             uniqueFolders.forEach { folder ->
                 FilterChip(
@@ -89,7 +96,10 @@ fun FolderBrowser(
                     label = { Text(folder) },
                     leadingIcon = if (folder != "Général" && folder == selectedFolder) {
                         {
-                            IconButton(onClick = { onDeleteFolder(folder) }, modifier = Modifier.padding(0.dp)) {
+                            IconButton(onClick = {
+                                onDeleteFolder(folder)
+                                extraFolders.remove(folder)
+                            }, modifier = Modifier.padding(0.dp)) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = "Supprimer le dossier",
@@ -125,6 +135,7 @@ fun FolderBrowser(
             existing = uniqueFolders,
             onDismiss = { showAddFolder = false },
             onConfirm = { name ->
+                extraFolders.add(name)
                 onAddFolder(name)
                 showAddFolder = false
             }

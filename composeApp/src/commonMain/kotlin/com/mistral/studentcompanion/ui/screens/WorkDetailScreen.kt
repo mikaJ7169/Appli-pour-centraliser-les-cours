@@ -2,6 +2,8 @@ package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
@@ -46,7 +48,7 @@ import com.mistral.studentcompanion.data.WorkItem
 import com.mistral.studentcompanion.formatDateShort
 import com.mistral.studentcompanion.parseDateOnly
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
@@ -115,7 +117,10 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
         } }
         Spacer(Modifier.height(12.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             FilledTonalButton(onClick = {
                 viewModel.files.pickImage { bytes ->
                     if (period != null) viewModel.attachWorkScan(period, selectedFolder, bytes)
@@ -320,7 +325,7 @@ private fun EditProjectDialog(
                 androidx.compose.material3.TextButton(onClick = {
                     onDismiss()
                     onPickCoverRequest()
-                }) { Text("🖼 Changer la photo de couverture") }
+                }) { Text("Changer la photo de couverture") }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },

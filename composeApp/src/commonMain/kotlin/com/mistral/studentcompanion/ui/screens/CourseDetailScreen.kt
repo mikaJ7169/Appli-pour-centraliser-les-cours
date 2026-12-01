@@ -1,6 +1,8 @@
 package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -39,7 +41,7 @@ import com.mistral.studentcompanion.data.CourseDocument
 import com.mistral.studentcompanion.formatDateShort
 import com.mistral.studentcompanion.shortCourseName
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Unit) {
     val courses by viewModel.courses.collectAsState()
@@ -71,7 +73,10 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
         }
         Spacer(Modifier.height(12.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             FilledTonalButton(onClick = {
                 if (course != null) {
                     viewModel.files.pickImage { viewModel.scanCourse(course, selectedFolder, it) }

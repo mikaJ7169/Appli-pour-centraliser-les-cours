@@ -58,7 +58,11 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
 
     val gridHeight = hourHeight * (lastHour - firstHour)
 
-    Row(Modifier.fillMaxWidth()) {
+    val vScroll = rememberScrollState()
+    val hScroll = rememberScrollState()
+
+    Column(Modifier.fillMaxWidth().verticalScroll(vScroll)) {
+        Row(Modifier.fillMaxWidth()) {
         Column(Modifier.width(44.dp)) {
             for (h in firstHour until lastHour) {
                 Box(Modifier.height(hourHeight), contentAlignment = Alignment.TopStart) {
@@ -71,7 +75,6 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
             }
         }
 
-        val scroll = rememberScrollState()
         val grid = @Composable {
             Row(Modifier.fillMaxWidth()) {
                 days.forEach { day ->
@@ -145,15 +148,11 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
             }
         }
 
-        val vScroll = rememberScrollState()
         if (weekMode) {
-            Column(
-                Modifier
-                    .verticalScroll(vScroll)
-                    .horizontalScroll(scroll)
-            ) { grid() }
+            Column(Modifier.fillMaxWidth().horizontalScroll(hScroll)) { grid() }
         } else {
-            Column(Modifier.verticalScroll(vScroll)) { grid() }
+            Box(Modifier.weight(1f)) { grid() }
+        }
         }
     }
 }
