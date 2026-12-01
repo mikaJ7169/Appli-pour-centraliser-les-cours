@@ -50,7 +50,12 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+            HeroHeader(
+                eyebrow = "Études",
+                title = "Mes cours",
+                subtitle = "Tes matières et documents scannés"
+            )
             if (!viewModel.isCloud) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.CloudOff, contentDescription = null)

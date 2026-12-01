@@ -222,7 +222,10 @@ class AppViewModel(
     val importError: StateFlow<String?> = _importError
 
     fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int, rdvs: Int) -> Unit) = scope.launch {
-        if (bytes == null) return@launch
+        if (bytes == null) {
+            _importError.value = "Impossible de lire le fichier. Réessaie depuis l'écran Emploi du temps."
+            return@launch
+        }
         try {
         val result = IcsParser.parse(String(bytes))
         val byName = _courses.value.associate { it.name to it.id }.toMutableMap()

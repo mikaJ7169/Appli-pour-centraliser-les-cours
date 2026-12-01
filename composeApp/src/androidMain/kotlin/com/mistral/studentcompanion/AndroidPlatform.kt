@@ -33,9 +33,12 @@ class MlKitOcr : Ocr {
 
 class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway {
 
-    private var pendingImage: ((ByteArray?) -> Unit)? = null
-    private var pendingMedia: ((ByteArray?, Boolean, String) -> Unit)? = null
-    private var pendingFile: ((ByteArray?, String?) -> Unit)? = null
+    companion object {
+        var pendingImage: ((ByteArray?) -> Unit)? = null
+        var pendingMedia: ((ByteArray?, Boolean, String) -> Unit)? = null
+        var pendingFile: ((ByteArray?, String?) -> Unit)? = null
+        private const val CAPTURE_NAME = "pending_capture.jpg"
+    }
 
     private val takePicture: ActivityResultLauncher<Uri> =
         activity.registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -104,9 +107,6 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
         openDocument.launch(arrayOf("*/*"))
     }
 
-    companion object {
-        private const val CAPTURE_NAME = "pending_capture.jpg"
-    }
 }
 
 class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {

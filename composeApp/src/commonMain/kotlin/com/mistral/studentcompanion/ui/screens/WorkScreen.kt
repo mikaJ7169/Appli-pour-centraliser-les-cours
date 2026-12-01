@@ -58,7 +58,12 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+            HeroHeader(
+                eyebrow = "Entreprise",
+                title = "Projets",
+                subtitle = "Tes périodes d'alternance, photos, fichiers et comptes rendus"
+            )
             if (periods.isEmpty()) {
                 Text("Aucun projet en entreprise. Ajoute ta période d'alternance avec le bouton +.")
             }

@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +19,36 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
+
+@Composable
+fun HeroHeader(
+    eyebrow: String,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth().fadeIn(650)) {
+        androidx.compose.material3.Text(
+            eyebrow.uppercase(),
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.primary
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+        androidx.compose.material3.Text(
+            title,
+            style = androidx.compose.material3.MaterialTheme.typography.displaySmall
+        )
+        if (subtitle != null) {
+            androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+            androidx.compose.material3.Text(
+                subtitle,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(20.dp))
+    }
+}
 
 @Composable
 fun Modifier.fadeIn(durationMs: Int = 420): Modifier {

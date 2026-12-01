@@ -62,9 +62,13 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+            HeroHeader(
+                eyebrow = "Organisation",
+                title = "Emploi du temps",
+                subtitle = "Créneaux, événements, évaluations et rappels"
+            )
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Mon emploi du temps", style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = {
                     viewModel.files.pickFile { bytes, _ ->
                         viewModel.importIcs(bytes) { s, e, ie, rdv ->
