@@ -1,8 +1,7 @@
 package com.mistral.studentcompanion
 
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.ktx.Firebase
-import com.google.firebase.storage.ktx.storage
+import com.google.firebase.storage.FirebaseStorage
 import com.mistral.studentcompanion.data.Backend
 import com.mistral.studentcompanion.data.Kind
 import com.mistral.studentcompanion.data.collectionName
@@ -13,7 +12,7 @@ import kotlin.coroutines.resumeWithException
 class FirebaseBackend : Backend {
 
     private val db = FirebaseFirestore.getInstance()
-    private val storage = Firebase.storage
+    private val storage = FirebaseStorage.getInstance()
 
     override suspend fun list(kind: Kind): List<Map<String, Any?>> =
         suspendCancellableCoroutine { cont ->

@@ -9,7 +9,7 @@ interface Ocr {
 interface FileGateway {
     fun pickImage(onResult: (bytes: ByteArray?) -> Unit)
     fun pickMedia(onResult: (bytes: ByteArray?, isVideo: Boolean, fileName: String) -> Unit)
-    fun pickFile(onResult: (bytes: ByteArray?, fileName: String) -> Unit)
+    fun pickFile(onResult: (bytes: ByteArray?, fileName: String?) -> Unit)
 }
 
 interface Notifier {

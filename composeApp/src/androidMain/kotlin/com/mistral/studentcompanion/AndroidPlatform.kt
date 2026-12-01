@@ -99,7 +99,7 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
         )
     }
 
-    override fun pickFile(onResult: (ByteArray?, fileName: String) -> Unit) {
+    override fun pickFile(onResult: (ByteArray?, fileName: String?) -> Unit) {
         pendingFile = onResult
         openDocument.launch(arrayOf("*/*"))
     }

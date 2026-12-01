@@ -89,7 +89,7 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CourseCard(course: Course, documentCount: Int, onOpen: () -> Unit) {
-    Card(Modifier.fillMaxWidth().fadeIn(), onClick = onOpen) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().fadeIn()) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
