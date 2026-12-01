@@ -73,6 +73,14 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "ALTEGO"
             packageVersion = "1.0.0"
+            description = "ALTEGO — centralisation des cours, emploi du temps et projets"
+            vendor = "ALTEGO"
+            windows {
+                menu = true
+                shortcut = true
+                upgradeUuid = "6f9a2c4e-8b3d-4f7a-9c21-altego000001"
+                menuGroup = "ALTEGO"
+            }
         }
     }
 }
