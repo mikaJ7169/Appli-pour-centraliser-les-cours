@@ -1,5 +1,6 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,10 +111,14 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CourseCard(course: Course, onLongPress: () -> Unit, onOpen: () -> Unit) {
-    androidx.compose.foundation.combinedClickable(
-        onClick = onOpen,
-        onLongClick = onLongPress,
-        modifier = Modifier.fillMaxWidth().fadeIn()
+    androidx.compose.material3.Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fadeIn()
+            .combinedClickable(
+                onClick = onOpen,
+                onLongClick = onLongPress
+            )
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
