@@ -22,7 +22,7 @@ fun main() {
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "Appli centralisation cours"
+            title = "ALTEGO"
         ) {
             StudentCompanionTheme {
                 App(viewModel)

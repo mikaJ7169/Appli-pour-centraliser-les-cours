@@ -71,7 +71,7 @@ compose.desktop {
         mainClass = "com.mistral.studentcompanion.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
-            packageName = "Appli-centralisation-cours"
+            packageName = "ALTEGO"
             packageVersion = "1.0.0"
         }
     }

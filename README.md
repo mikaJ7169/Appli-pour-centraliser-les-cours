@@ -1,4 +1,4 @@
-# Appli centralisation cours 📚
+# ALTEGO 📚
 
 Application **Android + PC (Windows/Mac/Linux)** pour centraliser tes cours, suivre ton emploi du
 temps, être prévenu des évaluations à réviser, gérer tes rappels et préparer tes comptes rendus
