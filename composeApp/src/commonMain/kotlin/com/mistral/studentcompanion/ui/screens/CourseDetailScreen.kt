@@ -50,9 +50,10 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long) {
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         course?.let {
-            Text(it.name, style = MaterialTheme.typography.headlineSmall)
+            Text("MATIÈRE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(it.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp))
             if (it.teacher.isNotBlank()) {
-                Text("Enseignant : ${it.teacher}", style = MaterialTheme.typography.bodySmall)
+                Text("Enseignant : ${it.teacher}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(12.dp))

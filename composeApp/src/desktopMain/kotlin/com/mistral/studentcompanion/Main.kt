@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CropSquare
@@ -27,6 +28,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowDraggableArea
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowScope
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -68,14 +70,14 @@ fun main() {
 }
 
 @Composable
-private fun TitleBar(state: WindowState) {
+private fun WindowScope.TitleBar(state: WindowState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        WindowDraggableArea(state, Modifier.weight(1f)) {
+        WindowDraggableArea(window = window, modifier = Modifier.weight(1f)) {
             Text(
                 "ALTEGO",
                 style = MaterialTheme.typography.labelMedium,

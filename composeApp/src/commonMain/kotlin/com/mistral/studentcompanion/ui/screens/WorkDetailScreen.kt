@@ -47,10 +47,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         period?.let {
-            Text(it.title, style = MaterialTheme.typography.headlineSmall)
+            Text("PROJET", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(it.title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp))
             Text(
                 "${it.company} · du ${formatDateShort(it.startDate)} au ${formatDateShort(it.endDate)}",
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(Modifier.height(12.dp))
