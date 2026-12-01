@@ -281,8 +281,13 @@ class AppViewModel(
             }
         }
         refresh()
+        val total = result.weeklySlots.size + result.oneOffEvents.size
+        if (total == 0) {
+            _importError.value = "Aucun événement trouvé dans ce fichier — vérifie que c'est un export .ics (iCalendar)."
+        } else {
+            _importError.value = null
+        }
         onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
-        _importError.value = null
         } catch (e: Exception) {
             _importError.value = "Erreur d'import : " + (e.message ?: e::class.simpleName)
             e.printStackTrace()
