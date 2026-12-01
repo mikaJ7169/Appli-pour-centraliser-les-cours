@@ -1,0 +1,6 @@
+# Copie ce fichier en `desktop/firebase.properties` (ou `~/.student-companion/firebase.properties`)
+# puis remplace les valeurs par celles de ta console Firebase :
+# Paramètres du projet > Général > Vos applications > Application Web
+projectId=ton-projet-firebase
+apiKey=TA_CLE_API_WEB
+storageBucket=ton-projet-firebase.appspot.com
