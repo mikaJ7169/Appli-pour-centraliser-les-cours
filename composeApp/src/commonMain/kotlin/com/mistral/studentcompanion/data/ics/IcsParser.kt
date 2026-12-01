@@ -16,7 +16,8 @@ data class ParsedSlot(
     val dayOfWeek: Int,
     val startMinutes: Int,
     val endMinutes: Int,
-    val room: String
+    val room: String,
+    val firstStart: Long
 )
 
 object IcsParser {
@@ -95,7 +96,8 @@ object IcsParser {
                         dayOfWeek = dow,
                         startMinutes = startMinutes,
                         endMinutes = startMinutes + durationMinutes,
-                        room = location
+                        room = location,
+                        firstStart = start.time
                     )
                 )
             }

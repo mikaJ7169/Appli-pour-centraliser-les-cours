@@ -29,6 +29,9 @@ class MainActivity : ComponentActivity() {
             opener = AndroidUrlOpener(this)
         )
 
+        window.statusBarColor = android.graphics.Color.parseColor("#0A0A0A")
+        window.navigationBarColor = android.graphics.Color.parseColor("#0A0A0A")
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (AppNavigation.pop?.invoke() != true) finish()

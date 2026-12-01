@@ -9,6 +9,7 @@ fun kindOf(value: Any): Kind? = when (value) {
     is Reminder -> Kind.REMINDER
     is WorkPeriod -> Kind.WORK_PERIOD
     is WorkItem -> Kind.WORK_ITEM
+    is WorkTask -> Kind.WORK_TASK
     else -> null
 }
 
@@ -46,6 +47,10 @@ fun entityToMap(value: Any): Map<String, Any?> = when (value) {
         "id" to value.id, "periodId" to value.periodId, "kind" to value.kind,
         "folder" to value.folder, "title" to value.title, "fileUrl" to value.fileUrl,
         "text" to value.text, "createdAt" to value.createdAt
+    )
+    is WorkTask -> mapOf(
+        "id" to value.id, "periodId" to value.periodId, "title" to value.title,
+        "done" to value.done
     )
     else -> emptyMap()
 }
@@ -108,6 +113,13 @@ fun periodFromMap(m: Map<String, Any?>) = WorkPeriod(
     startDate = m["startDate"] as? Long ?: 0L,
     endDate = m["endDate"] as? Long ?: 0L,
     coverUrl = m["coverUrl"] as? String ?: ""
+)
+
+fun taskFromMap(m: Map<String, Any?>) = WorkTask(
+    id = m["id"] as? Long ?: 0L,
+    periodId = m["periodId"] as? Long ?: 0L,
+    title = m["title"] as? String ?: "",
+    done = m["done"] as? Boolean ?: false
 )
 
 fun workItemFromMap(m: Map<String, Any?>) = WorkItem(

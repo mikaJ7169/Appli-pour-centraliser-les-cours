@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.UploadFile
@@ -37,11 +38,14 @@ import com.mistral.studentcompanion.formatDateShort
 fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
     val periods by viewModel.workPeriods.collectAsState()
     val workItems by viewModel.workItemsFor(periodId).collectAsState()
+    val allTasks by viewModel.workTasks.collectAsState()
     val period = periods.firstOrNull { it.id == periodId }
     val items = workItems.filter { it.periodId == periodId }
+    val tasks = allTasks.filter { it.periodId == periodId }
 
     var selectedFolder by remember { mutableStateOf("Général") }
     var showAddNote by remember { mutableStateOf(false) }
+    var showAddTask by remember { mutableStateOf(false) }
 
     val folders = items.map { it.folder }.distinct()
 
@@ -90,8 +94,45 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
 
         if (period != null) {
             TextButton(onClick = {
-                viewModel.files.pickImage { bytes -> viewModel.setPeriodCover(period, bytes) }
+                viewModel.files.pickMedia { bytes, _, _ -> viewModel.setPeriodCover(period, bytes) }
             }) { Text("🖼 Choisir la photo de couverture") }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Tâches (${tasks.count { it.done }}/${tasks.size})", style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { showAddTask = true }) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text(" Ajouter")
+            }
+        }
+        tasks.forEach { task ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = task.done,
+                        onCheckedChange = { viewModel.toggleTask(task) }
+                    )
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                IconButton(onClick = { viewModel.deleteTask(task) }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -110,6 +151,16 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long) {
             onOpenItem = { viewModel.openFile(it.url) },
             onDeleteItem = { item ->
                 items.firstOrNull { it.id == item.id }?.let { viewModel.deleteWorkItem(it) }
+            }
+        )
+    }
+
+    if (showAddTask) {
+        AddTaskDialog(
+            onDismiss = { showAddTask = false },
+            onConfirm = { title ->
+                viewModel.addTask(periodId, title)
+                showAddTask = false
             }
         )
     }
@@ -141,6 +192,35 @@ private fun WorkItem.toUi() = UiItem(
     text = text,
     url = fileUrl
 )
+
+@Composable
+private fun AddTaskDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var title by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nouvelle tâche") },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Que reste-t-il à faire ?") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (title.isNotBlank()) onConfirm(title.trim()) },
+                enabled = title.isNotBlank()
+            ) { Text("Ajouter") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
+}
 
 @Composable
 private fun AddNoteDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {

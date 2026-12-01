@@ -9,6 +9,8 @@ import com.mistral.studentcompanion.data.Reminder
 import com.mistral.studentcompanion.data.ScheduleSlot
 import com.mistral.studentcompanion.data.WorkItem
 import com.mistral.studentcompanion.data.WorkPeriod
+import com.mistral.studentcompanion.data.WorkTask
+import com.mistral.studentcompanion.data.taskFromMap
 import com.mistral.studentcompanion.data.courseFromMap
 import com.mistral.studentcompanion.data.documentFromMap
 import com.mistral.studentcompanion.data.entityToMap
@@ -69,6 +71,9 @@ class AppViewModel(
     private val _workItems = MutableStateFlow<List<WorkItem>>(emptyList())
     val workItems: StateFlow<List<WorkItem>> = _workItems
 
+    private val _workTasks = MutableStateFlow<List<WorkTask>>(emptyList())
+    val workTasks: StateFlow<List<WorkTask>> = _workTasks
+
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
 
@@ -90,6 +95,7 @@ class AppViewModel(
         _reminders.value = backend.list(com.mistral.studentcompanion.data.Kind.REMINDER).map { reminderFromMap(it) }
         _workPeriods.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_PERIOD).map { periodFromMap(it) }
         _workItems.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_ITEM).map { workItemFromMap(it) }
+        _workTasks.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_TASK).map { taskFromMap(it) }
         notifier.rescheduleAll(_reminders.value.filter { it.timestamp > System.currentTimeMillis() })
     }
 
@@ -107,6 +113,7 @@ class AppViewModel(
                 is Reminder -> v.copy(id = id)
                 is WorkPeriod -> v.copy(id = id)
                 is WorkItem -> v.copy(id = id)
+                is WorkTask -> v.copy(id = id)
                 else -> v
             }
         }
@@ -235,7 +242,25 @@ class AppViewModel(
             _courses.value = listOf(saved) + _courses.value
             saved.id
         }
+        var slotCount = 0
         for (slot in result.weeklySlots) {
+            val detected = detectKeywords(slot.courseName)
+            if (detected.isExam) {
+                val courseName = detected.cleaned.ifBlank { "Évaluations" }
+                val courseId = courseIdFor(courseName)
+                val exam = Exam(
+                    courseId = courseId,
+                    title = slot.courseName,
+                    timestamp = slot.firstStart,
+                    room = slot.room
+                )
+                val saved = put(exam) as Exam
+                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                examCount++
+                continue
+            }
+            slotCount++
             val courseId = courseIdFor(slot.courseName)
             put(
                 ScheduleSlot(
@@ -287,7 +312,7 @@ class AppViewModel(
         } else {
             _importError.value = null
         }
-        onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
+        onDone(slotCount, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
         } catch (e: Exception) {
             _importError.value = "Erreur d'import : " + (e.message ?: e::class.simpleName)
             e.printStackTrace()
@@ -301,8 +326,15 @@ class AppViewModel(
             .replace("\\p{M}+".toRegex(), "")
             .lowercase()
         val tokens = norm.split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }.toMutableSet()
-        val examTokens = setOf("ie", "ds", "cc", "partiel", "examen", "controle", "interrogation", "interro", "evaluation", "devoir")
-        val isExam = tokens.any { it in examTokens } || norm.contains("devoir surveille") || norm.contains("controle continu")
+        val examTokens = setOf("ie", "ds", "cc", "partiel", "examen", "controle", "interrogation", "interro", "evaluation", "eval", "qcm", "devoir")
+        fun isNumberedKeyword(t: String, prefix: String): Boolean {
+            if (!t.startsWith(prefix)) return false
+            val rest = t.removePrefix(prefix)
+            return rest.isNotEmpty() && rest.all { ch -> ch.isDigit() }
+        }
+        val isExam = tokens.any { it in examTokens } ||
+            tokens.any { isNumberedKeyword(it, "ie") || isNumberedKeyword(it, "ds") || isNumberedKeyword(it, "cc") } ||
+            norm.contains("devoir surveille") || norm.contains("controle continu")
         val isRdv = "rdv" in tokens || norm.replace("[^a-z ]".toRegex(), " ").contains("rendez vous") || norm.contains("rendezvous")
         val cleaned = title.split(Regex("\\bIE\\b", RegexOption.IGNORE_CASE)).joinToString(" ")
             .replace(Regex("[-–:;,]+"), " ")
@@ -398,6 +430,22 @@ class AppViewModel(
     fun addWorkItem(item: WorkItem) = scope.launch {
         val saved = put(item) as WorkItem
         _workItems.value = listOf(saved) + _workItems.value
+    }
+
+    fun addTask(periodId: Long, title: String) = scope.launch {
+        val saved = put(WorkTask(periodId = periodId, title = title)) as WorkTask
+        _workTasks.value = listOf(saved) + _workTasks.value
+    }
+
+    fun toggleTask(task: WorkTask) = scope.launch {
+        val updated = task.copy(done = !task.done)
+        put(updated)
+        _workTasks.value = _workTasks.value.map { if (it.id == updated.id) updated else it }
+    }
+
+    fun deleteTask(task: WorkTask) = scope.launch {
+        remove(task)
+        _workTasks.value = _workTasks.value.filter { it.id != task.id }
     }
 
     fun mergeWorkFolder(periodId: Long, folder: String) = scope.launch {

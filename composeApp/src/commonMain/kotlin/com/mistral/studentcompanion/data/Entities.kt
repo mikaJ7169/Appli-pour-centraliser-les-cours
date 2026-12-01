@@ -71,4 +71,11 @@ data class WorkItem(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-enum class Kind { COURSE, DOCUMENT, SLOT, EVENT, EXAM, REMINDER, WORK_PERIOD, WORK_ITEM }
+data class WorkTask(
+    val id: Long = 0,
+    val periodId: Long,
+    val title: String,
+    val done: Boolean = false
+)
+
+enum class Kind { COURSE, DOCUMENT, SLOT, EVENT, EXAM, REMINDER, WORK_PERIOD, WORK_ITEM, WORK_TASK }

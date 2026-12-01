@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -35,12 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
+import com.mistral.studentcompanion.data.OneOffEvent
 import com.mistral.studentcompanion.data.ScheduleSlot
 import com.mistral.studentcompanion.formatMinutes
 import com.mistral.studentcompanion.formatTimestamp
 import com.mistral.studentcompanion.parseMinutes
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private val dayNames = listOf("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
+private val weekDayFormat = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,47 +134,88 @@ private fun SlotsSection(
     viewModel: AppViewModel,
     slots: List<ScheduleSlot>,
     courses: List<com.mistral.studentcompanion.data.Course>,
-    events: List<com.mistral.studentcompanion.data.OneOffEvent>
+    events: List<OneOffEvent>
 ) {
-    val now = System.currentTimeMillis()
-    val datedEvents = events.filter { it.timestamp >= now }.sortedBy { it.timestamp }.take(20)
-    if (slots.isEmpty() && datedEvents.isEmpty()) {
-        Text("Aucun créneau.")
+    var weekOffset by remember { mutableStateOf(0) }
+    val cal = Calendar.getInstance()
+    cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+    cal.set(Calendar.HOUR_OF_DAY, 0)
+    cal.set(Calendar.MINUTE, 0)
+    cal.set(Calendar.SECOND, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    cal.add(Calendar.WEEK_OF_YEAR, weekOffset)
+    val weekStart = cal.timeInMillis
+
+    val weekDays = (0..6).map { dayIdx ->
+        val dayCal = Calendar.getInstance().apply {
+            timeInMillis = weekStart
+            add(Calendar.DAY_OF_YEAR, dayIdx)
+        }
+        val dayStart = dayCal.timeInMillis
+        val dayEnd = dayStart + 24L * 60 * 60 * 1000
+        val dayEvents = events.filter { it.timestamp >= dayStart && it.timestamp < dayEnd }.sortedBy { it.timestamp }
+        val daySlots = slots.filter { it.dayOfWeek == dayIdx }.sortedBy { it.startMinutes }
+        Triple(dayIdx, dayCal, daySlots to dayEvents)
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(dayNames.size, key = { it }) { dayIndex ->
-            val dayName = dayNames[dayIndex]
-            val daySlots = slots.filter { it.dayOfWeek == dayIndex }.sortedBy { it.startMinutes }
-            if (daySlots.isNotEmpty()) {
-                Column {
-                    Text(dayName, style = MaterialTheme.typography.titleMedium)
+
+    Column {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { weekOffset-- }) {
+                Icon(Icons.Filled.ChevronLeft, contentDescription = "Semaine précédente")
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Semaine du ${SimpleDateFormat("d MMMM", Locale.FRENCH).format(Date(weekStart))}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (weekOffset != 0) {
+                    TextButton(onClick = { weekOffset = 0 }) { Text("Aujourd'hui") }
+                }
+            }
+            IconButton(onClick = { weekOffset++ }) {
+                Icon(Icons.Filled.ChevronRight, contentDescription = "Semaine suivante")
+            }
+        }
+
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(weekDays.size, key = { it }) { idx ->
+                val (dayIdx, dayCal, pair) = weekDays[idx]
+                val (daySlots, dayEvents) = pair
+                if (daySlots.isEmpty() && dayEvents.isEmpty()) return@items
+                Column(Modifier.padding(top = 8.dp)) {
+                    Text(
+                        weekDayFormat.format(dayCal.time).replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    dayEvents.forEach { event ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).fadeIn()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(event.title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        SimpleDateFormat("HH:mm", Locale.FRENCH).format(Date(event.timestamp)) +
+                                            if (event.room.isNotBlank()) " · ${event.room}" else "",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                IconButton(onClick = { viewModel.deleteEvent(event) }) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                                }
+                            }
+                        }
+                    }
                     daySlots.forEach { slot ->
                         val course = courses.firstOrNull { it.id == slot.courseId }
                         SlotRow(slot, course?.name ?: "?") { viewModel.deleteScheduleSlot(slot) }
-                    }
-                }
-            }
-        }
-        if (datedEvents.isNotEmpty()) {
-            item { Text("Séances à venir", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-            items(datedEvents, key = { it.id }) { event ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(event.title, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                formatTimestamp(event.timestamp) +
-                                    if (event.room.isNotBlank()) " · ${event.room}" else "",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        IconButton(onClick = { viewModel.deleteEvent(event) }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                        }
                     }
                 }
             }

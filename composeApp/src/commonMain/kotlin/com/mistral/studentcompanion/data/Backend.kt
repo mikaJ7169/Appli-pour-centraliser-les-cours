@@ -20,4 +20,5 @@ fun Backend.collectionName(kind: Kind): String = when (kind) {
     Kind.REMINDER -> "reminders"
     Kind.WORK_PERIOD -> "work_periods"
     Kind.WORK_ITEM -> "work_items"
+    Kind.WORK_TASK -> "work_tasks"
 }
