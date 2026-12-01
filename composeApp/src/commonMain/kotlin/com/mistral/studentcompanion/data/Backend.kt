@@ -6,7 +6,7 @@ interface Backend {
     suspend fun delete(kind: Kind, id: Long)
     suspend fun uploadFile(name: String, bytes: ByteArray): String
 
-    suspend fun nextId(): Long = System.currentTimeMillis() + nextIdOffset++
+    suspend fun nextId(): Long = System.currentTimeMillis() + nextIdOffset.incrementAndGet()
 }
 
 private val nextIdOffset = java.util.concurrent.atomic.AtomicLong(1)

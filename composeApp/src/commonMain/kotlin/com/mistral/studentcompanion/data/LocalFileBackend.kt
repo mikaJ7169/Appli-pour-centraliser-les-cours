@@ -25,7 +25,7 @@ class LocalFileBackend(private val dataFile: File) : Backend {
         if (dataFile.exists()) {
             runCatching {
                 val root = Json.parseToJsonElement(dataFile.readText()).jsonObject
-                for (kind in Kind.entries) {
+                for (kind in Kind.values()) {
                     val arr = root[kind.name.lowercase()]
                     if (arr is kotlinx.serialization.json.JsonArray) {
                         val list = arr.mapNotNull { el ->
@@ -48,7 +48,7 @@ class LocalFileBackend(private val dataFile: File) : Backend {
 
     private fun save() {
         val root = buildJsonObject {
-            for (kind in Kind.entries) {
+            for (kind in Kind.values()) {
                 val list = store[kind] ?: emptyList()
                 put(kind.name.lowercase(), kotlinx.serialization.json.JsonArray(list.map { doc ->
                     JsonObject(doc.mapValues { (_, v) ->
