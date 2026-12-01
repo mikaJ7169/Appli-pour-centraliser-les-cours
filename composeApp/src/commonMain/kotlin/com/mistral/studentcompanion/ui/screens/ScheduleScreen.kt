@@ -125,7 +125,8 @@ private fun SlotsSection(
         Text("Aucun créneau. Ajoute tes heures de cours avec le bouton + ou importe ton EDT en .ics depuis ton ENT/IUT.")
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(dayNames.withIndex().toList()) { (dayIndex, dayName) ->
+        items(dayNames.size, key = { it }) { dayIndex ->
+            val dayName = dayNames[dayIndex]
             val daySlots = slots.filter { it.dayOfWeek == dayIndex }.sortedBy { it.startMinutes }
             if (daySlots.isNotEmpty()) {
                 Column {

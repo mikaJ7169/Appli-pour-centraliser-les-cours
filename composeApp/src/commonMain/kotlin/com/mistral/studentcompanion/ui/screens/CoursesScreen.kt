@@ -40,6 +40,7 @@ import com.mistral.studentcompanion.data.Course
 @Composable
 fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
+    val documents by viewModel.documents.collectAsState()
     var showAddCourse by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -65,7 +66,8 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->
-                    CourseCard(course = course, documentCount = documentCount(viewModel, course.id)) {
+                    val count = documents.count { it.courseId == course.id }
+                    CourseCard(course = course, documentCount = count) {
                         onOpenCourse(course.id)
                     }
                 }
@@ -82,12 +84,6 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             }
         )
     }
-}
-
-@Composable
-private fun documentCount(viewModel: AppViewModel, courseId: Long): Int {
-    val documents by viewModel.documentsFor(courseId).collectAsState()
-    return documents.count { it.courseId == courseId }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

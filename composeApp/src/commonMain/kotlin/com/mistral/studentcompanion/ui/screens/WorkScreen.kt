@@ -48,6 +48,7 @@ import com.mistral.studentcompanion.parseDateOnly
 @Composable
 fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
+    val workItems by viewModel.workItems.collectAsState()
     var showAddPeriod by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -65,7 +66,7 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
                 items(periods, key = { it.id }) { period ->
                     PeriodCard(
                         period = period,
-                        itemCount = itemCount(viewModel, period.id),
+                        itemCount = workItems.count { it.periodId == period.id },
                         onOpen = { onOpenPeriod(period.id) },
                         onDelete = { viewModel.deleteWorkPeriod(period) }
                     )
@@ -83,12 +84,6 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
             }
         )
     }
-}
-
-@Composable
-private fun itemCount(viewModel: AppViewModel, periodId: Long): Int {
-    val items by viewModel.workItemsFor(periodId).collectAsState()
-    return items.count { it.periodId == periodId }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
