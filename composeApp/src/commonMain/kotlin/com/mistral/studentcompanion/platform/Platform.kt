@@ -17,3 +17,7 @@ interface Notifier {
     fun cancel(reminder: Reminder)
     fun rescheduleAll(reminders: List<Reminder>)
 }
+
+interface UrlOpener {
+    fun open(url: String)
+}

@@ -12,16 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -38,13 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
 import com.mistral.studentcompanion.data.Course
-import com.mistral.studentcompanion.formatDateShort
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CoursesScreen(viewModel: AppViewModel) {
+fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
-    val scanning by viewModel.scanning.collectAsState()
     var showAddCourse by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -65,20 +60,14 @@ fun CoursesScreen(viewModel: AppViewModel) {
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            if (scanning) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.padding(4.dp))
-                    Text("Reconnaissance du texte…")
-                }
-                Spacer(Modifier.height(8.dp))
-            }
             if (courses.isEmpty()) {
-                Text("Aucun cours. Ajoute ton premier cours avec le bouton +.")
+                Text("Aucune matière. Ajoute ta première matière avec le bouton +.")
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->
-                    CourseCard(course = course, viewModel = viewModel)
+                    CourseCard(course = course, documentCount = documentCount(viewModel, course.id)) {
+                        onOpenCourse(course.id)
+                    }
                 }
             }
         }
@@ -95,41 +84,29 @@ fun CoursesScreen(viewModel: AppViewModel) {
     }
 }
 
+@Composable
+private fun documentCount(viewModel: AppViewModel, courseId: Long): Int {
+    val documents by viewModel.documentsFor(courseId).collectAsState()
+    return documents.count { it.courseId == courseId }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CourseCard(course: Course, viewModel: AppViewModel) {
-    var expanded by remember { mutableStateOf(false) }
-    val documents by viewModel.documentsFor(course.id).collectAsState()
-    val courseDocs = documents.filter { it.courseId == course.id }
-
-    Card(Modifier.fillMaxWidth(), onClick = { expanded = !expanded }) {
-        Column(Modifier.padding(16.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+private fun CourseCard(course: Course, documentCount: Int, onOpen: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
                 Text(course.name, style = MaterialTheme.typography.titleMedium)
-                Row {
-                    IconButton(onClick = { viewModel.files.pickImage { viewModel.scanCourse(course, it) } }) {
-                        Icon(Icons.Filled.CameraAlt, contentDescription = "Scanner un document")
-                    }
-                    IconButton(onClick = { viewModel.deleteCourse(course) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                    }
-                }
+                Text(
+                    "$documentCount document(s) scanné(s)",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
-            if (expanded) {
-                if (courseDocs.isEmpty()) {
-                    Text("Aucun document scanné pour ce cours.")
-                }
-                courseDocs.forEach { doc ->
-                    Text(
-                        "• ${doc.title} (${formatDateShort(doc.createdAt)})",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
         }
     }
 }
@@ -139,12 +116,12 @@ private fun AddCourseDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) 
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouveau cours") },
+        title = { Text("Nouvelle matière") },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Nom du cours") },
+                label = { Text("Nom de la matière") },
                 singleLine = true
             )
         },

@@ -59,8 +59,9 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 Text("Emploi du temps", style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = {
                     viewModel.files.pickFile { bytes, _ ->
-                        viewModel.importIcs(bytes) { s, e ->
-                            importStatus = "Import réussi : $s créneaux hebdo, $e événements ponctuels."
+                        viewModel.importIcs(bytes) { s, e, ie ->
+                            importStatus = "Import : $s créneaux hebdo, $e événements ponctuels, " +
+                                "$ie évaluation(s) détectée(s) (IE) avec rappels de révision."
                         }
                     }
                 }) { Text("📥 Importer .ics") }

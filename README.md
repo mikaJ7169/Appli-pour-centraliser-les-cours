@@ -7,17 +7,22 @@ identiques, quelle que soit la plateforme.
 
 ## Fonctionnalités
 
-- 📚 **Cours & scan de documents** : crée tes cours, scanne tes polycopiés. Le texte est extrait
+- 📚 **Cours & scan de documents** : page de garde listant tes matières, puis pour chaque
+  matière une page dédiée (documents scannés, ouverture des fichiers). Le texte est extrait
   automatiquement par OCR (ML Kit, sur l'appareil) et sauvegardé avec chaque cours.
 - 📅 **Emploi du temps** : créneaux hebdomadaires (jour, horaires, salle) **ou import direct de ton
   EDT en .ics** (ENT/IUT, ADE…) : les événements récurrents deviennent des créneaux hebdo, les
-  ponctuels s'affichent dans « Prochains événements ».
+  ponctuels s'affichent dans « Prochains événements », et les événements marqués **IE** sont
+  automatiquement convertis en évaluations (avec rappels de révision).
 - 📝 **Évaluations** : ajoute tes DS/examens — l'appli crée automatiquement des rappels de révision
   7 jours, 3 jours, la veille et 2 heures avant.
 - ⏰ **Rappels** : notifications exactes (AlarmManager sur Android, notifications système sur PC),
   reprogrammées après redémarrage.
-- 💼 **Travail (alternance)** : périodes en entreprise avec **photos, vidéos, fichiers et notes**
-  pour tes comptes rendus.
+- 💼 **Travail (alternance)** : page de garde listant tes périodes en entreprise, puis pour chaque
+  période une page projet avec **photos, vidéos, fichiers et notes** (filtres par type) pour tes
+  comptes rendus.
+- 🗂 **Fichiers** : un onglet regroupant **tous les fichiers** de l'application (scans de cours et
+  documents d'alternance), ouvrables depuis le PC comme depuis le téléphone.
 - ☁️ **Cloud Firebase** (Firestore + Storage) : tes données sont synchronisées entre ton téléphone
   et ton PC. Tant que Firebase n'est pas configuré, l'appli fonctionne en mode local (fichier JSON).
 
@@ -47,6 +52,7 @@ barrée sur l'écran Cours).
 ## Stack
 
 - Kotlin 1.9, **Compose Multiplatform 1.6.11** (Material 3) — UI 100 % partagée Android + Desktop
+- Thème visuel sombre, épuré et moderne
 - Firebase : Firestore + Storage (SDK Android ; API REST sur PC)
 - ML Kit Text Recognition (OCR hors ligne, Android)
 - Parseur ICS intégré (commun aux deux plateformes)

@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -37,32 +34,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
-import com.mistral.studentcompanion.data.WorkItem
 import com.mistral.studentcompanion.data.WorkPeriod
 import com.mistral.studentcompanion.formatDateShort
 import com.mistral.studentcompanion.parseDateOnly
 
-private fun kindLabel(kind: String) = when (kind) {
-    "photo" -> "Photo"
-    "video" -> "Vidéo"
-    "file" -> "Fichier"
-    else -> "Note"
-}
-
-private fun kindIcon(kind: String) = when (kind) {
-    "photo" -> Icons.Filled.PhotoCamera
-    "video" -> Icons.Filled.Videocam
-    "file" -> Icons.Filled.InsertDriveFile
-    else -> Icons.AutoMirrored.Filled.Notes
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkScreen(viewModel: AppViewModel) {
+fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
     var showAddPeriod by remember { mutableStateOf(false) }
-    var openPeriod by remember { mutableStateOf<WorkPeriod?>(null) }
-    var showAddNote by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
@@ -77,47 +57,12 @@ fun WorkScreen(viewModel: AppViewModel) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(periods, key = { it.id }) { period ->
-                    val open = openPeriod?.id == period.id
-                    Card(Modifier.fillMaxWidth(), onClick = { openPeriod = if (open) null else period }) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Work, contentDescription = null)
-                                    Text(
-                                        period.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                }
-                                IconButton(onClick = { viewModel.deleteWorkPeriod(period) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                                }
-                            }
-                            Text(
-                                "${period.company} · du ${formatDateShort(period.startDate)} au ${formatDateShort(period.endDate)}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            if (open) {
-                                PeriodContent(viewModel, period, onAddNote = { showAddNote = true })
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick = {
-                                        viewModel.files.pickMedia { bytes, isVideo, _ ->
-                                            viewModel.attachWorkMedia(period, bytes, isVideo)
-                                        }
-                                    }) { Text("📷 Photo/Vidéo") }
-                                    TextButton(onClick = {
-                                        viewModel.files.pickFile { bytes, name ->
-                                            viewModel.attachWorkFile(period, bytes, name)
-                                        }
-                                    }) { Text("📎 Fichier") }
-                                }
-                            }
-                        }
-                    }
+                    PeriodCard(
+                        period = period,
+                        itemCount = itemCount(viewModel, period.id),
+                        onOpen = { onOpenPeriod(period.id) },
+                        onDelete = { viewModel.deleteWorkPeriod(period) }
+                    )
                 }
             }
         }
@@ -132,60 +77,54 @@ fun WorkScreen(viewModel: AppViewModel) {
             }
         )
     }
-
-    if (showAddNote) {
-        AddNoteDialog(
-            onDismiss = { showAddNote = false },
-            onConfirm = { title, text ->
-                val period = openPeriod
-                if (period != null) {
-                    viewModel.addWorkItem(
-                        WorkItem(periodId = period.id, kind = "note", title = title, text = text)
-                    )
-                }
-                showAddNote = false
-            }
-        )
-    }
 }
 
 @Composable
-private fun PeriodContent(
-    viewModel: AppViewModel,
+private fun itemCount(viewModel: AppViewModel, periodId: Long): Int {
+    val items by viewModel.workItemsFor(periodId).collectAsState()
+    return items.count { it.periodId == periodId }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodCard(
     period: WorkPeriod,
-    onAddNote: () -> Unit
+    itemCount: Int,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val items by viewModel.workItemsFor(period.id).collectAsState()
-    Text(
-        "Photos, vidéos, fichiers et notes pour ton compte rendu :",
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-    if (items.isEmpty()) {
-        Text("Rien pour le moment.", style = MaterialTheme.typography.bodySmall)
-    }
-    items.forEach { item ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(kindIcon(item.kind), contentDescription = kindLabel(item.kind))
-                Column(Modifier.padding(start = 8.dp)) {
-                    Text("${kindLabel(item.kind)} · ${item.title}", style = MaterialTheme.typography.bodyMedium)
-                    if (item.text.isNotBlank()) {
-                        Text(item.text, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+    Card(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Column(Modifier.padding(16.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Work, contentDescription = null)
+                    Text(
+                        period.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+                Row {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
                     }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = "Ouvrir")
                 }
             }
-            IconButton(onClick = { viewModel.deleteWorkItem(item) }) {
-                Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-            }
+            Text(
+                "${period.company} · du ${formatDateShort(period.startDate)} au ${formatDateShort(period.endDate)}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(itemItemLabel(itemCount), style = MaterialTheme.typography.bodySmall)
         }
     }
-    TextButton(onClick = onAddNote) { Text("📝 Nouvelle note") }
 }
+
+private fun itemItemLabel(count: Int): String = "$count élément(s) (photos, vidéos, fichiers, notes)"
 
 @Composable
 private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Unit) {
@@ -244,45 +183,6 @@ private fun AddPeriodDialog(onDismiss: () -> Unit, onConfirm: (WorkPeriod) -> Un
                     )
                 }
             }) { Text("Ajouter") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
-    )
-}
-
-@Composable
-private fun AddNoteDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var text by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nouvelle note") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Titre") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("Contenu (travaux, observations, résultats…)") },
-                    minLines = 3
-                )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (title.isBlank()) {
-                    error = "Le titre est obligatoire."
-                } else {
-                    onConfirm(title.trim(), text.trim())
-                }
-            }) { Text("Enregistrer") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )

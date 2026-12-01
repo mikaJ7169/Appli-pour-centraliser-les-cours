@@ -10,6 +10,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Ocr
+import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -105,5 +106,37 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
 
     companion object {
         private const val CAPTURE_NAME = "pending_capture.jpg"
+    }
+}
+
+class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {
+
+    override fun open(url: String) {
+        runCatching {
+            val intent = if (url.startsWith("file://")) {
+                val file = File(android.net.Uri.parse(url).path ?: return)
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    activity, activity.packageName + ".fileprovider", file
+                )
+                android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, mimeFor(file.name))
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            } else {
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
+            activity.startActivity(intent)
+        }
+    }
+
+    private fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "mp4" -> "video/mp4"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        else -> "*/*"
     }
 }

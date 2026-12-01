@@ -3,6 +3,7 @@ package com.mistral.studentcompanion
 import com.mistral.studentcompanion.data.Reminder
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Ocr
+import com.mistral.studentcompanion.platform.UrlOpener
 import java.awt.SystemTray
 import java.awt.TrayIcon
 import java.io.File
@@ -96,5 +97,21 @@ class DesktopNotifier : com.mistral.studentcompanion.platform.Notifier {
         tasks.values.forEach { it.cancel(false) }
         tasks.clear()
         reminders.forEach { schedule(it) }
+    }
+}
+
+class DesktopUrlOpener : UrlOpener {
+    override fun open(url: String) {
+        runCatching {
+            if (java.awt.Desktop.isDesktopSupported()) {
+                val desktop = java.awt.Desktop.getDesktop()
+                if (url.startsWith("file://")) {
+                    val path = java.net.URI(url).path
+                    desktop.open(File(path))
+                } else {
+                    desktop.browse(java.net.URI(url))
+                }
+            }
+        }
     }
 }

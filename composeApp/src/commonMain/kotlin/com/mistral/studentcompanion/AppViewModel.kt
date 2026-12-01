@@ -24,6 +24,7 @@ import com.mistral.studentcompanion.notifications.ExamPlanner
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Notifier
 import com.mistral.studentcompanion.platform.Ocr
+import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,8 +36,13 @@ class AppViewModel(
     val backend: Backend,
     private val notifier: Notifier,
     val files: FileGateway,
-    private val ocr: Ocr
+    private val ocr: Ocr,
+    private val opener: UrlOpener
 ) {
+
+    fun openFile(url: String) {
+        if (url.isNotBlank()) opener.open(url)
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _courses = MutableStateFlow<List<Course>>(emptyList())
@@ -119,6 +125,11 @@ class AppViewModel(
         _courses.value = listOf(saved) + _courses.value
     }
 
+    fun deleteDocument(document: CourseDocument) = scope.launch {
+        remove(document)
+        _documents.value = _documents.value.filter { it.id != document.id }
+    }
+
     fun deleteCourse(course: Course) = scope.launch {
         remove(course)
         _courses.value = _courses.value.filter { it.id != course.id }
@@ -144,16 +155,18 @@ class AppViewModel(
         }
     }
 
-    fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int) -> Unit) = scope.launch {
+    fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int) -> Unit) = scope.launch {
         if (bytes == null) return@launch
         val result = IcsParser.parse(String(bytes))
         val byName = _courses.value.associate { it.name to it.id }.toMutableMap()
+        var examCount = 0
+        suspend fun courseIdFor(name: String): Long = byName.getOrPut(name) {
+            val saved = put(Course(name = name)) as Course
+            _courses.value = listOf(saved) + _courses.value
+            saved.id
+        }
         for (slot in result.weeklySlots) {
-            val courseId = byName.getOrPut(slot.courseName) {
-                val saved = put(Course(name = slot.courseName)) as Course
-                _courses.value = listOf(saved) + _courses.value
-                saved.id
-            }
+            val courseId = courseIdFor(slot.courseName)
             put(
                 ScheduleSlot(
                     courseId = courseId,
@@ -164,9 +177,32 @@ class AppViewModel(
                 )
             )
         }
-        for (event in result.oneOffEvents) put(event)
+        for (event in result.oneOffEvents) {
+            val isExam = event.title.contains("IE", ignoreCase = true)
+            if (isExam) {
+                val courseName = event.title
+                    .replace(Regex("\\bIE\\b", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("[-–:;,]+"), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                    .ifBlank { "Évaluations" }
+                val courseId = courseIdFor(courseName)
+                val exam = Exam(
+                    courseId = courseId,
+                    title = event.title,
+                    timestamp = event.timestamp,
+                    room = event.room
+                )
+                val saved = put(exam) as Exam
+                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                examCount++
+            } else {
+                put(event)
+            }
+        }
         refresh()
-        onDone(result.weeklySlots.size, result.oneOffEvents.size)
+        onDone(result.weeklySlots.size, result.oneOffEvents.size - examCount, examCount)
     }
 
     fun addScheduleSlot(slot: ScheduleSlot) = scope.launch {

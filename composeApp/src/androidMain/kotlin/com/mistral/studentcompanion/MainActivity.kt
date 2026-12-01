@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
             backend = backend,
             notifier = AndroidNotifier(this),
             files = AndroidFileGateway(this),
-            ocr = MlKitOcr()
+            ocr = MlKitOcr(),
+            opener = AndroidUrlOpener(this)
         )
 
         setContent {

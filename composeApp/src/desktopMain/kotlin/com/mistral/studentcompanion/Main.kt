@@ -15,7 +15,8 @@ fun main() {
         backend = backend,
         notifier = DesktopNotifier(),
         files = DesktopFileGateway(),
-        ocr = NoopOcr()
+        ocr = NoopOcr(),
+        opener = DesktopUrlOpener()
     )
 
     application {
