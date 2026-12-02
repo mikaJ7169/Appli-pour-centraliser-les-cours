@@ -18,6 +18,9 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class LocalFileBackend(private val dataFile: File) : Backend {
 
+    val mediaDir: File get() = File(dataFile.parentFile, "media")
+
+
     private val store = java.util.concurrent.ConcurrentHashMap<Kind, MutableList<Map<String, Any?>>>()
     private val counter = AtomicLong(System.currentTimeMillis())
 

@@ -45,7 +45,8 @@ fun main() {
         files = DesktopFileGateway(),
         ocr = NoopOcr(),
         opener = DesktopUrlOpener(),
-        saver = DesktopFileSaver()
+        saver = DesktopFileSaver(),
+        backupSaver = DesktopBackupSaver()
     )
 
     application {

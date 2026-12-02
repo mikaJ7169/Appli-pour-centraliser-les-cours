@@ -27,6 +27,7 @@ import com.mistral.studentcompanion.notifications.ExamPlanner
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Notifier
 import com.mistral.studentcompanion.platform.Ocr
+import com.mistral.studentcompanion.platform.BackupSaver
 import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +45,8 @@ class AppViewModel(
     val files: FileGateway,
     private val ocr: Ocr,
     private val opener: UrlOpener,
-    private val saver: FileSaver
+    private val saver: FileSaver,
+    val backupSaver: BackupSaver
 ) {
 
     var backend: Backend = createBackendFromSettings()
@@ -144,6 +146,27 @@ class AppViewModel(
                 existing[kind]!!.add(id)
             }
         }
+    }
+
+    private fun mediaDirForBackup(): File? =
+        (backend as? LocalFileBackend)?.mediaDir
+
+    fun createBackup(onReady: (ByteArray?) -> Unit) = scope.launch {
+        onReady(runCatching {
+            com.mistral.studentcompanion.data.BackupCodec.create(backend, mediaDirForBackup())
+        }.getOrNull())
+    }
+
+    fun restoreBackup(bytes: ByteArray?, onDone: (Int?) -> Unit) = scope.launch {
+        if (bytes == null) {
+            onDone(null)
+            return@launch
+        }
+        val restored = runCatching {
+            com.mistral.studentcompanion.data.BackupCodec.restore(backend, bytes, mediaDirForBackup())
+        }.getOrNull()
+        refresh()
+        onDone(restored)
     }
 
     fun setTheme(name: String) {

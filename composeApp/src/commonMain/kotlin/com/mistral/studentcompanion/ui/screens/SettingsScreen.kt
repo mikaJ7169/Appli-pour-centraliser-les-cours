@@ -44,6 +44,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
     val theme by viewModel.theme.collectAsState()
     val isCloud by viewModel.isCloud.collectAsState()
     var showCloudDialog by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
@@ -95,8 +96,47 @@ fun SettingsScreen(viewModel: AppViewModel) {
         }
 
         Spacer(Modifier.height(28.dp))
+
+        Text("Sauvegarde", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
         Text(
-            "ALTEGO v1.20",
+            "Sauvegarde complète au format zip : choisis Google Drive comme destination " +
+                "pour la stocker dans ton Drive. Restaure-la ensuite sur n'importe quel appareil.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = {
+                backupStatus = "Préparation de la sauvegarde…"
+                viewModel.createBackup { bytes ->
+                    if (bytes == null) {
+                        backupStatus = "Échec de la sauvegarde."
+                    } else {
+                        viewModel.backupSaver.saveBackup(bytes) { ok ->
+                            backupStatus = if (ok) "Sauvegarde créée."
+                            else "Sauvegarde annulée ou échouée."
+                        }
+                    }
+                }
+            }) { Text("Sauvegarder") }
+            TextButton(onClick = {
+                viewModel.files.pickFile { bytes, _ ->
+                    backupStatus = "Restauration en cours…"
+                    viewModel.restoreBackup(bytes) { restored ->
+                        backupStatus = if (restored != null) "Restauré : $restored élément(s)."
+                        else "Échec de la restauration — vérifie que c'est bien une sauvegarde ALTEGO (.zip)."
+                    }
+                }
+            }) { Text("Restaurer une sauvegarde…") }
+        }
+        backupStatus?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+
+        Spacer(Modifier.height(28.dp))
+        Text(
+            "ALTEGO v1.21",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

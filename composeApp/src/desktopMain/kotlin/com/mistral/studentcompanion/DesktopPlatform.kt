@@ -1,6 +1,7 @@
 package com.mistral.studentcompanion
 
 import com.mistral.studentcompanion.data.Reminder
+import com.mistral.studentcompanion.platform.BackupSaver
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.Ocr
@@ -132,4 +133,24 @@ class DesktopFileSaver : FileSaver {
         target.writeBytes(bytes)
         true
     }.getOrDefault(false)
+}
+
+class DesktopBackupSaver : BackupSaver {
+
+    override fun saveBackup(bytes: ByteArray, onDone: (Boolean) -> Unit) {
+        javax.swing.SwingUtilities.invokeLater {
+            val chooser = JFileChooser()
+            chooser.selectedFile = File("ALTEGO-sauvegarde.zip")
+            val result = chooser.showSaveDialog(null)
+            if (result == JFileChooser.APPROVE_OPTION) {
+                val ok = runCatching {
+                    chooser.selectedFile.writeBytes(bytes)
+                    true
+                }.getOrDefault(false)
+                onDone(ok)
+            } else {
+                onDone(false)
+            }
+        }
+    }
 }

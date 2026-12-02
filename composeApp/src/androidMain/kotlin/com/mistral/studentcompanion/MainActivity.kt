@@ -25,7 +25,8 @@ class MainActivity : ComponentActivity() {
             files = AndroidFileGateway(this),
             ocr = MlKitOcr(),
             opener = AndroidUrlOpener(this),
-            saver = AndroidFileSaver(this)
+            saver = AndroidFileSaver(this),
+            backupSaver = AndroidBackupSaver(this)
         )
 
         window.statusBarColor = android.graphics.Color.parseColor("#0A0A0A")

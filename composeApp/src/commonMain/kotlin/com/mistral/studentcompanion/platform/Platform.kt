@@ -25,3 +25,7 @@ interface UrlOpener {
 interface FileSaver {
     fun save(bytes: ByteArray, fileName: String): Boolean
 }
+
+interface BackupSaver {
+    fun saveBackup(bytes: ByteArray, onDone: (Boolean) -> Unit)
+}

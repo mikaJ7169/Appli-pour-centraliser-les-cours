@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.mistral.studentcompanion.platform.BackupSaver
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.Ocr
@@ -210,4 +211,38 @@ class AndroidFileSaver(private val activity: ComponentActivity) : FileSaver {
         }
         true
     }.getOrDefault(false)
+}
+
+class AndroidBackupSaver(private val activity: ComponentActivity) : BackupSaver {
+
+    companion object {
+        var pendingSave: ((ByteArray?) -> Unit)? = null
+        var pendingBytes: ByteArray? = null
+    }
+
+    private val createDocument = activity.registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        val cb = pendingSave
+        val bytes = pendingBytes
+        pendingSave = null
+        pendingBytes = null
+        if (uri == null) {
+            cb?.invoke(null)
+            return@registerForActivityResult
+        }
+        val ok = runCatching {
+            activity.contentResolver.openOutputStream(uri)?.use { out -> out.write(bytes ?: ByteArray(0)) }
+            true
+        }.getOrDefault(false)
+        cb?.invoke(if (ok) bytes else null)
+    }
+
+    override fun saveBackup(bytes: ByteArray, onDone: (Boolean) -> Unit) {
+        pendingSave = onDone
+        pendingBytes = bytes
+        activity.runOnUiThread {
+            createDocument.launch("ALTEGO-sauvegarde.zip")
+        }
+    }
 }
