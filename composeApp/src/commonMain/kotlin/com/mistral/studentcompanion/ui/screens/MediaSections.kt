@@ -1,7 +1,9 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -42,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -84,6 +89,7 @@ fun FolderBrowser(
     onDeleteItem: (UiItem) -> Unit
 ) {
     var showAddFolder by remember { mutableStateOf(false) }
+    var folderToDelete by remember { mutableStateOf<String?>(null) }
     val extraFolders = remember { mutableStateListOf<String>() }
     val uniqueFolders = (listOf("Général") + folders + extraFolders).distinct()
 
@@ -97,33 +103,20 @@ fun FolderBrowser(
                 .padding(vertical = 8.dp)
         ) {
             uniqueFolders.forEach { folder ->
-                FilterChip(
+                FolderChip(
+                    label = folder,
                     selected = selectedFolder == folder,
                     onClick = { onSelectFolder(folder) },
-                    label = { Text(folder) },
-                    leadingIcon = if (folder != "Général" && folder == selectedFolder) {
-                        {
-                            IconButton(onClick = {
-                                onDeleteFolder(folder)
-                                extraFolders.remove(folder)
-                            }, modifier = Modifier.padding(0.dp)) {
-                                Icon(
-                                    Icons.Filled.Delete,
-                                    contentDescription = "Supprimer le dossier",
-                                    modifier = Modifier.padding(0.dp)
-                                )
-                            }
-                        }
+                    onLongClick = if (folder != "Général") {
+                        { folderToDelete = folder }
                     } else null
                 )
             }
-            FilterChip(
+            FolderChip(
+                label = "+ Dossier",
                 selected = false,
                 onClick = { showAddFolder = true },
-                label = { Text("+ Dossier") },
-                leadingIcon = {
-                    Icon(Icons.Filled.CreateNewFolder, contentDescription = null)
-                }
+                onLongClick = null
             )
         }
 
@@ -135,6 +128,29 @@ fun FolderBrowser(
                 ItemRow(item, onOpen = { onOpenItem(item) }, onDelete = { onDeleteItem(item) })
             }
         }
+    }
+
+    folderToDelete?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { folderToDelete = null },
+            title = { Text("Supprimer le dossier \"$folder\" ?") },
+            text = {
+                Text(
+                    "Les fichiers qu'il contient seront déplacés dans le dossier Général. " +
+                        "Aucun fichier ne sera supprimé."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteFolder(folder)
+                    extraFolders.remove(folder)
+                    folderToDelete = null
+                }) { Text("Supprimer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderToDelete = null }) { Text("Annuler") }
+            }
+        )
     }
 
     if (showAddFolder) {
@@ -152,35 +168,27 @@ fun FolderBrowser(
 
 @Composable
 private fun ItemRow(item: UiItem, onOpen: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().fadeIn().clickable(onClick = onOpen)) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .fadeIn()
+            .combinedClickable(onClick = onOpen, onLongClick = onDelete)
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Icon(defaultKindIcon(item.kind), contentDescription = defaultKindLabel(item.kind))
-                Column(Modifier.padding(start = 8.dp)) {
-                    Text(
-                        "${defaultKindLabel(item.kind)} · ${item.title}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (item.subtitle.isNotBlank()) {
-                        Text(item.subtitle, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (item.text.isNotBlank()) {
-                        Text(item.text, style = MaterialTheme.typography.bodySmall, maxLines = 3)
-                    }
+            Icon(defaultKindIcon(item.kind), contentDescription = defaultKindLabel(item.kind))
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(
+                    "${defaultKindLabel(item.kind)} · ${item.title}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (item.subtitle.isNotBlank()) {
+                    Text(item.subtitle, style = MaterialTheme.typography.bodySmall)
                 }
-            }
-            Row {
-                if (item.url.isNotBlank()) {
-                    IconButton(onClick = onOpen) {
-                        Icon(Icons.Filled.OpenInNew, contentDescription = "Ouvrir")
-                    }
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                if (item.text.isNotBlank()) {
+                    Text(item.text, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                 }
             }
         }
@@ -257,5 +265,37 @@ fun MediaViewer(item: UiItem, onDismiss: () -> Unit) {
             onClick = onDismiss,
             modifier = Modifier.align(Alignment.BottomEnd)
         ) { Text("Fermer", color = Color.White) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FolderChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+        ),
+        modifier = Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick ?: {}
+        )
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
     }
 }

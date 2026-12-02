@@ -140,7 +140,7 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
                 }
             },
             onDeleteItem = { item ->
-                courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.deleteCourseDocument(it) }
+                courseDocs.firstOrNull { it.id == item.id }?.let { docToDelete = it }
             }
         )
     }

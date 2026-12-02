@@ -88,8 +88,8 @@ fun RemoteImage(url: String, contentDescription: String?, modifier: Modifier = M
     val bitmap by produceState<ImageBitmap?>(initialValue = null, url) {
         value = withContext(Dispatchers.Default) {
             runCatching {
-                val bytes = if (url.startsWith("file://")) {
-                    File(URI(url).path).readBytes()
+                val bytes = if (url.startsWith("file:")) {
+                    File(URI(url)).readBytes()
                 } else {
                     URI(url).toURL().openStream().use { it.readBytes() }
                 }
