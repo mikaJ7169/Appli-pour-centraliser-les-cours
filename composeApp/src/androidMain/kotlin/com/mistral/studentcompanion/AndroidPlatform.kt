@@ -239,7 +239,7 @@ class AndroidBackupSaver(private val activity: ComponentActivity) : BackupSaver 
     }
 
     override fun saveBackup(bytes: ByteArray, onDone: (Boolean) -> Unit) {
-        pendingSave = onDone
+        pendingSave = { saved -> onDone(saved != null) }
         pendingBytes = bytes
         activity.runOnUiThread {
             createDocument.launch("ALTEGO-sauvegarde.zip")
