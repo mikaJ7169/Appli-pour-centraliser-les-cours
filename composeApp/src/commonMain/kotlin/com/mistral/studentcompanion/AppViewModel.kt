@@ -65,9 +65,12 @@ class AppViewModel(
     val isCloud: StateFlow<Boolean> = _isCloud
 
     fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean, String?) -> Unit) = scope.launch {
-        val candidate = runCatching {
+        val candidate = try {
             RestFirebaseBackend(projectId.trim(), apiKey.trim(), bucket?.trim()?.ifBlank { null })
-        }.getOrNull() ?: run { onResult(false, "Configuration invalide"); return@launch }
+        } catch (t: Throwable) {
+            onResult(false, "Configuration invalide : ${t.message ?: t::class.simpleName}")
+            return@launch
+        }
         val test = candidate.testConnection()
         if (!test.ok) {
             val hint = when (test.statusCode) {

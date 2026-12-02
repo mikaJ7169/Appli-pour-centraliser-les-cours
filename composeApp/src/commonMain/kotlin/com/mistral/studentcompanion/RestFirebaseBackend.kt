@@ -14,11 +14,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.ProtocolException
 import java.net.URI
 import java.net.URLEncoder
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 
 /**
  * Backend Firebase pour la version PC, via l'API REST (Firestore + Storage).
@@ -29,7 +28,6 @@ import java.net.http.HttpResponse
  */
 class RestFirebaseBackend(private val projectId: String, private val apiKey: String, bucket: String? = null) : Backend {
 
-    private val http: HttpClient = HttpClient.newHttpClient()
     private val bucket: String = bucket ?: "$projectId.appspot.com"
 
     private fun baseUrl(kind: Kind): String =
@@ -57,37 +55,64 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
         }
     }
 
+    private data class RawResponse(val code: Int, val body: String)
+
+    private fun rawRequest(method: String, url: String, body: ByteArray?, contentType: String): RawResponse {
+        val conn = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
+            conn.doOutput = body != null
+            setHttpMethod(conn, method)
+            conn.setRequestProperty("Content-Type", contentType)
+            if (body != null) conn.outputStream.use { it.write(body) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use {
+                it.readBytes().decodeToString()
+            } ?: ""
+            return RawResponse(code, text)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun setHttpMethod(conn: HttpURLConnection, method: String) {
+        try {
+            conn.requestMethod = method
+        } catch (e: ProtocolException) {
+            try {
+                val field = HttpURLConnection::class.java.getDeclaredField("method")
+                field.isAccessible = true
+                field.set(conn, method)
+            } catch (e2: Exception) {
+                throw e
+            }
+        }
+    }
+
     private fun request(method: String, url: String, body: String? = null): String? {
         val fullUrl = url + (if (url.contains('?')) "&" else "?") + "key=$apiKey"
-        val builder = HttpRequest.newBuilder()
-            .uri(URI.create(fullUrl))
-            .header("Content-Type", "application/json")
-        when (method) {
-            "DELETE" -> builder.DELETE()
-            "GET" -> builder.GET()
-            else -> builder.method(method, HttpRequest.BodyPublishers.ofString(body ?: "{}"))
-        }
-        val response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-        return if (response.statusCode() in 200..299) response.body() else null
+        val resp = rawRequest(method, fullUrl, body?.toByteArray(), "application/json")
+        return if (resp.code in 200..299) resp.body else null
     }
 
     data class ConnectionTest(val ok: Boolean, val statusCode: Int, val message: String?)
 
     suspend fun testConnection(): ConnectionTest = try {
-        val req = HttpRequest.newBuilder()
-            .uri(URI.create(baseUrl(Kind.COURSE) + "?pageSize=1&key=$apiKey"))
-            .header("Content-Type", "application/json")
-            .GET()
-            .build()
-        val resp = http.send(req, HttpResponse.BodyHandlers.ofString())
-        if (resp.statusCode() in 200..299) {
-            ConnectionTest(true, resp.statusCode(), null)
+        val resp = rawRequest(
+            "GET",
+            baseUrl(Kind.COURSE) + "?pageSize=1&key=$apiKey",
+            null,
+            "application/json"
+        )
+        if (resp.code in 200..299) {
+            ConnectionTest(true, resp.code, null)
         } else {
             val msg = runCatching {
                 val root = Json.parseToJsonElement(resp.body()).jsonObject
                 root["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
             }.getOrNull()
-            ConnectionTest(false, resp.statusCode(), msg)
+            ConnectionTest(false, resp.code, msg)
         }
     } catch (e: Exception) {
         ConnectionTest(false, -1, e.message)
@@ -120,14 +145,9 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
     override suspend fun uploadFile(name: String, bytes: ByteArray): String {
         val encoded = URLEncoder.encode(name, Charsets.UTF_8)
         val url = "https://firebasestorage.googleapis.com/v0/b/$bucket/o?uploadType=media&name=$encoded"
-        val request = HttpRequest.newBuilder()
-            .uri(URI.create("$url&key=$apiKey"))
-            .header("Content-Type", "application/octet-stream")
-            .POST(HttpRequest.BodyPublishers.ofByteArray(bytes))
-            .build()
-        val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-        if (response.statusCode() !in 200..299) return ""
-        val root = Json.parseToJsonElement(response.body()).jsonObject
+        val response = rawRequest("POST", "$url&key=$apiKey", bytes, "application/octet-stream")
+        if (response.code !in 200..299) return ""
+        val root = Json.parseToJsonElement(response.body).jsonObject
         val token = root["downloadTokens"]?.jsonPrimitive?.content ?: return ""
         return "https://firebasestorage.googleapis.com/v0/b/$bucket/o/$encoded?alt=media&token=$token"
     }
