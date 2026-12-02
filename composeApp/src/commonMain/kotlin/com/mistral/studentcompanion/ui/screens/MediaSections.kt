@@ -166,6 +166,7 @@ fun FolderBrowser(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemRow(item: UiItem, onOpen: () -> Unit, onDelete: () -> Unit) {
     Card(
