@@ -71,6 +71,10 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
         return if (response.statusCode() in 200..299) response.body() else null
     }
 
+    suspend fun testConnection(): Boolean = runCatching {
+        request("GET", baseUrl(Kind.COURSE)) != null
+    }.getOrDefault(false)
+
     override suspend fun list(kind: Kind): List<Map<String, Any?>> {
         val body = request("GET", baseUrl(kind)) ?: return emptyList()
         val root = Json.parseToJsonElement(body).jsonObject

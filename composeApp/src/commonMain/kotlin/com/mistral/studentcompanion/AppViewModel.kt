@@ -61,16 +61,24 @@ class AppViewModel(
         return LocalFileBackend(File(dataDir, "data.json"))
     }
 
-    fun connectCloud(projectId: String, apiKey: String, bucket: String?): Boolean {
+    private val _isCloud = MutableStateFlow(backend !is LocalFileBackend)
+    val isCloud: StateFlow<Boolean> = _isCloud
+
+    fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean) -> Unit) = scope.launch {
         val candidate = runCatching {
             RestFirebaseBackend(projectId.trim(), apiKey.trim(), bucket?.trim()?.ifBlank { null })
-        }.getOrNull() ?: return false
+        }.getOrNull() ?: run { onResult(false); return@launch }
+        if (!candidate.testConnection()) {
+            onResult(false)
+            return@launch
+        }
         settings.set("cloud_projectId", projectId.trim())
         settings.set("cloud_apiKey", apiKey.trim())
         if (bucket.isNullOrBlank()) settings.set("cloud_bucket", null) else settings.set("cloud_bucket", bucket.trim())
         backend = candidate
+        _isCloud.value = true
         refresh()
-        return true
+        onResult(true)
     }
 
     fun disconnectCloud() {
@@ -78,6 +86,7 @@ class AppViewModel(
         settings.set("cloud_apiKey", null)
         settings.set("cloud_bucket", null)
         backend = LocalFileBackend(File(dataDir, "data.json"))
+        _isCloud.value = false
         refresh()
     }
 
@@ -133,7 +142,6 @@ class AppViewModel(
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
 
-    val isCloud: Boolean get() = backend !is LocalFileBackend
 
     init {
         refresh()

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -40,6 +42,7 @@ import com.mistral.studentcompanion.ui.theme.ThemeOptions
 @Composable
 fun SettingsScreen(viewModel: AppViewModel) {
     val theme by viewModel.theme.collectAsState()
+    val isCloud by viewModel.isCloud.collectAsState()
     var showCloudDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -73,27 +76,27 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 Column {
                     Text("Cloud", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (viewModel.isCloud) "Connecté — données synchronisées"
+                        if (isCloud) "Connecté — données synchronisées"
                         else "Mode local — données sur cet appareil",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Icon(
-                    if (viewModel.isCloud) Icons.Filled.Cloud else Icons.Filled.CloudOff,
+                    if (isCloud) Icons.Filled.Cloud else Icons.Filled.CloudOff,
                     contentDescription = null,
-                    tint = if (viewModel.isCloud) MaterialTheme.colorScheme.primary
+                    tint = if (isCloud) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         TextButton(onClick = { showCloudDialog = true }) {
-            Text(if (viewModel.isCloud) "Modifier la connexion" else "Connecter un projet Firebase")
+            Text(if (isCloud) "Modifier la connexion" else "Connecter un projet Firebase")
         }
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v1.9",
+            "ALTEGO v1.9.1",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -111,6 +114,7 @@ private fun CloudDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
     var apiKey by remember { mutableStateOf("") }
     var bucket by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var connecting by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -144,19 +148,34 @@ private fun CloudDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                when {
-                    projectId.isBlank() || apiKey.isBlank() -> error = "ID projet et clé API requis."
-                    else -> {
-                        viewModel.connectCloud(projectId, apiKey, bucket.ifBlank { null })
-                        onDismiss()
+            TextButton(
+                onClick = {
+                    when {
+                        projectId.isBlank() || apiKey.isBlank() -> error = "ID projet et clé API requis."
+                        else -> {
+                            connecting = true
+                            error = null
+                            viewModel.connectCloud(projectId, apiKey, bucket.ifBlank { null }) { ok ->
+                                connecting = false
+                                if (ok) onDismiss()
+                                else error = "Connexion impossible. Vérifie l'ID du projet, la clé API, " +
+                                    "et que Firestore Database est bien activé (mode test)."
+                            }
+                        }
                     }
-                }
-            }) { Text("Connecter") }
+                },
+                enabled = !connecting
+            ) {
+                if (connecting) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.padding(4.dp))
+                    Text("  Connexion…")
+                } else Text("Connecter")
+            }
         },
         dismissButton = {
             Row {
-                if (viewModel.isCloud) {
+                if (viewModel.isCloud.value) {
                     TextButton(onClick = {
                         viewModel.disconnectCloud()
                         onDismiss()
