@@ -64,8 +64,12 @@ object IcsParser {
         }.toMap()
 
         val start = props.entries.firstOrNull { it.key.startsWith("DTSTART") }?.value?.let { parseIcsDate(it) }
+        if (start == null) return
         val end = props.entries.firstOrNull { it.key.startsWith("DTEND") }?.value?.let { parseIcsDate(it) }
-        if (start == null || end == null) return
+        val durationMinutes = when {
+            end != null -> ((end.time - start.time) / 60000L).toInt().coerceAtLeast(15)
+            else -> parseIcsDuration(props["DURATION"]) ?: 90
+        }
 
         val summary = props["SUMMARY"]?.trim().orEmpty().ifBlank { "Cours" }
         val location = props["LOCATION"]?.trim().orEmpty()
@@ -78,7 +82,6 @@ object IcsParser {
                 listOf(cal.get(Calendar.DAY_OF_WEEK))
             }
             val startCal = Calendar.getInstance().apply { time = start }
-            val durationMinutes = ((end.time - start.time) / 60000L).toInt()
             for (day in days) {
                 val dow = when (day) {
                     Calendar.MONDAY -> 0
@@ -106,11 +109,21 @@ object IcsParser {
                 OneOffEvent(
                     title = summary,
                     timestamp = start.time,
-                    endTimestamp = end.time,
+                    endTimestamp = start.time + durationMinutes * 60000L,
                     room = location
                 )
             )
         }
+    }
+
+    private fun parseIcsDuration(value: String?): Int? {
+        if (value.isNullOrBlank()) return null
+        val m = Regex("""PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?""").find(value.uppercase(Locale.ROOT)) ?: return null
+        val h = m.groupValues[1].toIntOrNull() ?: 0
+        val mi = m.groupValues[2].toIntOrNull() ?: 0
+        val sec = m.groupValues[3].toIntOrNull() ?: 0
+        val total = h * 60 + mi + sec / 60
+        return if (total > 0) total else null
     }
 
     private val compactDateTime = Regex("""(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})""")
