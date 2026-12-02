@@ -400,7 +400,7 @@ class AppViewModel(
     private val _uploadError = MutableStateFlow<String?>(null)
     val uploadError: StateFlow<String?> = _uploadError
 
-    private fun uploadFileOrReport(name: String, bytes: ByteArray): String {
+    private suspend fun uploadFileOrReport(name: String, bytes: ByteArray): String {
         val url = runCatching { backend.uploadFile(name, bytes) }.getOrDefault("")
         _uploadError.value = if (url.isBlank()) {
             "Échec d'envoi du fichier au cloud. Vérifie que Storage est activé dans la console Firebase " +
