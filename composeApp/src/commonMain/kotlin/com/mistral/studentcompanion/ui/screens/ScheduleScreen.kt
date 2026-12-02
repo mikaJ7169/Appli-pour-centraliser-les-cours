@@ -68,6 +68,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     var showAddSlot by remember { mutableStateOf(false) }
     var showFabMenu by remember { mutableStateOf(false) }
     var showReplaceConfirm by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
@@ -139,6 +140,10 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                         showFabMenu = false
                         showReplaceConfirm = true
                     }) { Text("Remplacer l'EDT existant…") }
+                    TextButton(onClick = {
+                        showFabMenu = false
+                        showClearConfirm = true
+                    }) { Text("Vider tout l'EDT (repartir de zéro)…", color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {},
@@ -175,6 +180,31 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             },
             dismissButton = {
                 TextButton(onClick = { showReplaceConfirm = false }) { Text("Annuler") }
+            }
+        )
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("Vider tout l'EDT ?") },
+            text = {
+                Text(
+                    "Tous les créneaux, évaluations, événements (RDV, visio) et rappels " +
+                        "générés par les imports seront définitivement supprimés, " +
+                        "aussi bien dans l'appareil que dans le cloud. " +
+                        "Tes matières, projets, fichiers et rappels personnels ne sont pas touchés."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearConfirm = false
+                    viewModel.clearImportedSchedule()
+                    importStatus = "EDT vidé."
+                }) { Text("Tout supprimer", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) { Text("Annuler") }
             }
         )
     }

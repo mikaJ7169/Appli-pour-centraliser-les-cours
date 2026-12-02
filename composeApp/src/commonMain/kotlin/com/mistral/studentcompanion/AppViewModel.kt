@@ -81,8 +81,17 @@ class AppViewModel(
             onResult(false, "Firebase (${test.statusCode}) : $hint")
             return@launch
         }
-        val local = LocalFileBackend(File(dataDir, "data.json"))
-        migrateAll(local, candidate, reuploadFiles = true)
+        val localFile = File(dataDir, "data.json")
+        val local = LocalFileBackend(localFile)
+        val cloudEmpty = com.mistral.studentcompanion.data.Kind.values().all { kind ->
+            candidate.list(kind).isEmpty()
+        }
+        if (cloudEmpty) {
+            migrateAll(local, candidate, reuploadFiles = true)
+        }
+        localFile.delete()
+        val mirror = LocalFileBackend(localFile)
+        migrateAll(candidate, mirror, reuploadFiles = false)
         settings.set("cloud_projectId", projectId.trim())
         settings.set("cloud_apiKey", apiKey.trim())
         if (bucket.isNullOrBlank()) settings.set("cloud_bucket", null) else settings.set("cloud_bucket", bucket.trim())
