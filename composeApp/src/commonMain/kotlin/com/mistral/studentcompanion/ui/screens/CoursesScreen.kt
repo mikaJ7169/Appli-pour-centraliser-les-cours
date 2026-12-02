@@ -56,7 +56,8 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
                 eyebrow = "Études",
                 title = "Mes cours"
             )
-            if (!viewModel.isCloud) {
+            val isCloud by viewModel.isCloud.collectAsState()
+            if (!isCloud) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.CloudOff, contentDescription = null)
                     Text(
