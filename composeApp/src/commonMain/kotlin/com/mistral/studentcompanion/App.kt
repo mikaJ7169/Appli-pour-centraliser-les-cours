@@ -62,10 +62,10 @@ sealed class Screen {
 private data class Tab(val root: Screen, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
+    Tab(Screen.Tasks, "Tâches", Icons.Filled.Checklist),
     Tab(Screen.WorkList, "Travail", Icons.Filled.Work),
     Tab(Screen.CourseList, "Cours", Icons.Filled.School),
     Tab(Screen.Schedule, "Emploi du temps", Icons.Filled.DateRange),
-    Tab(Screen.Tasks, "Tâches", Icons.Filled.Checklist),
     Tab(Screen.Settings, "Réglages", Icons.Filled.Settings)
 )
 
