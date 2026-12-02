@@ -67,6 +67,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     var importStatus by remember { mutableStateOf<String?>(null) }
     var showAddSlot by remember { mutableStateOf(false) }
     var showFabMenu by remember { mutableStateOf(false) }
+    var showReplaceConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
@@ -134,10 +135,47 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                             }
                         }
                     }) { Text("Importer un fichier .ics") }
+                    TextButton(onClick = {
+                        showFabMenu = false
+                        showReplaceConfirm = true
+                    }) { Text("Remplacer l'EDT existant…") }
                 }
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { showFabMenu = false }) { Text("Annuler") } }
+        )
+    }
+
+    if (showReplaceConfirm) {
+        AlertDialog(
+            onDismissRequest = { showReplaceConfirm = false },
+            title = { Text("Remplacer l'EDT ?") },
+            text = {
+                Text(
+                    "Tous les créneaux, évaluations et événements importés seront supprimés " +
+                        "(ainsi que les rappels de révision associés). Tes matières, rappels " +
+                        "personnels, projets et fichiers ne sont pas touchés. " +
+                        "Choisis ensuite le nouveau fichier .ics."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showReplaceConfirm = false
+                    viewModel.files.pickFile { bytes, _ ->
+                        if (bytes != null) {
+                            viewModel.clearImportedSchedule {
+                                viewModel.importIcs(bytes) { s, e, ie, rdv ->
+                                    importStatus = "Import : $s créneaux, $e événements, " +
+                                        "$ie évaluation(s), $rdv rendez-vous."
+                                }
+                            }
+                        }
+                    }
+                }) { Text("Remplacer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReplaceConfirm = false }) { Text("Annuler") }
+            }
         )
     }
 

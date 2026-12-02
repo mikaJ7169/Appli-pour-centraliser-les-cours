@@ -324,6 +324,19 @@ class AppViewModel(
     private val _importError = MutableStateFlow<String?>(null)
     val importError: StateFlow<String?> = _importError
 
+    fun clearImportedSchedule(onDone: () -> Unit = {}) = scope.launch {
+        _schedule.value.forEach { remove(it) }
+        _exams.value.forEach { remove(it) }
+        _oneOffEvents.value.forEach { remove(it) }
+        _reminders.value.filter { it.examId != null }.forEach { remove(it) }
+        _schedule.value = emptyList()
+        _exams.value = emptyList()
+        _oneOffEvents.value = emptyList()
+        _reminders.value = _reminders.value.filter { it.examId == null }
+        notifier.rescheduleAll(_reminders.value.filter { it.timestamp > System.currentTimeMillis() })
+        onDone()
+    }
+
     fun importIcs(bytes: ByteArray?, onDone: (slots: Int, events: Int, exams: Int, rdvs: Int) -> Unit) = scope.launch {
         if (bytes == null) {
             _importError.value = "Impossible de lire le fichier. Réessaie depuis l'écran Emploi du temps."
