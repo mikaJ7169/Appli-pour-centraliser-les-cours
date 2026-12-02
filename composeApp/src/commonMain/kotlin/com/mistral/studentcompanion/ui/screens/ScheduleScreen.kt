@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -63,6 +65,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     val exams by viewModel.exams.collectAsState()
     val allReminders by viewModel.reminders.collectAsState()
     val importError by viewModel.importError.collectAsState()
+    val clearing by viewModel.clearing.collectAsState()
     var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var showAddSlot by remember { mutableStateOf(false) }
@@ -197,11 +200,19 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showClearConfirm = false
-                    viewModel.clearImportedSchedule()
-                    importStatus = "EDT vidé."
-                }) { Text("Tout supprimer", color = MaterialTheme.colorScheme.error) }
+                if (clearing) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.padding(4.dp))
+                    Text("  Suppression en cours…")
+                } else {
+                    TextButton(onClick = {
+                        showClearConfirm = false
+                        importStatus = "Suppression de l'ancien EDT…"
+                        viewModel.clearImportedSchedule {
+                            importStatus = "EDT vidé."
+                        }
+                    }) { Text("Tout supprimer", color = MaterialTheme.colorScheme.error) }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) { Text("Annuler") }

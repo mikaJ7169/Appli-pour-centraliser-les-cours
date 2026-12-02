@@ -371,13 +371,55 @@ class AppViewModel(
     private val _importError = MutableStateFlow<String?>(null)
     val importError: StateFlow<String?> = _importError
 
+    private val _clearing = MutableStateFlow(false)
+    val clearing: StateFlow<Boolean> = _clearing
+
     fun clearImportedSchedule(onDone: () -> Unit = {}) = scope.launch {
-        _schedule.value.forEach { runCatching { remove(it) } }
-        _exams.value.forEach { runCatching { remove(it) } }
-        _oneOffEvents.value.forEach { runCatching { remove(it) } }
-        _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }
-            .forEach { runCatching { remove(it); notifier.cancel(it) } }
-        refresh()
+        if (!_clearing.compareAndSet(expect = false, update = true)) {
+            onDone()
+            return@launch
+        }
+        try {
+            val kinds = listOf(
+                com.mistral.studentcompanion.data.Kind.SLOT,
+                com.mistral.studentcompanion.data.Kind.EXAM,
+                com.mistral.studentcompanion.data.Kind.EVENT
+            )
+            for (kind in kinds) {
+                var rounds = 0
+                while (rounds < 6) {
+                    val items = runCatching { backend.list(kind) }.getOrDefault(emptyList())
+                    if (items.isEmpty()) break
+                    items.forEach { item ->
+                        val id = item["id"] as? Long
+                        if (id != null) runCatching { backend.delete(kind, id) }
+                    }
+                    rounds++
+                }
+            }
+            var rounds = 0
+            while (rounds < 6) {
+                val reminders = runCatching {
+                    backend.list(com.mistral.studentcompanion.data.Kind.REMINDER)
+                }.getOrDefault(emptyList())
+                val targets = reminders.filter { item ->
+                    val examId = item["examId"] as? Long
+                    val title = item["title"] as? String ?: ""
+                    examId != null || isImportedReminderTitle(title)
+                }
+                if (targets.isEmpty()) break
+                targets.forEach { item ->
+                    val id = item["id"] as? Long
+                    if (id != null) runCatching { backend.delete(com.mistral.studentcompanion.data.Kind.REMINDER, id) }
+                }
+                rounds++
+            }
+            _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }
+                .forEach { notifier.cancel(it) }
+            refresh()
+        } finally {
+            _clearing.value = false
+        }
         onDone()
     }
 
