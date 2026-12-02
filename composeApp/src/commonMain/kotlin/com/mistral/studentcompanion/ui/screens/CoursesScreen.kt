@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,6 +44,10 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
     var showAddCourse by remember { mutableStateOf(false) }
     var courseActions by remember { mutableStateOf<Course?>(null) }
+    var renamingCourse by remember { mutableStateOf<Course?>(null) }
+    var deletingCourse by remember { mutableStateOf<Course?>(null) }
+    val selectedCourseIds = remember { mutableStateListOf<Long>() }
+    var confirmMultiDelete by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
@@ -70,13 +75,46 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
             if (courses.isEmpty()) {
                 Text("Aucune matière.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (selectedCourseIds.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${selectedCourseIds.size} sélectionnée(s)", style = MaterialTheme.typography.bodyMedium)
+                    Row {
+                        TextButton(onClick = { confirmMultiDelete = true }) {
+                            Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                        }
+                        TextButton(onClick = { selectedCourseIds.clear() }) { Text("Annuler") }
+                    }
+                }
+            }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(courses, key = { it.id }) { course ->
                     CourseCard(
                         course = course,
-                        onLongPress = { courseActions = course }
+                        selected = course.id in selectedCourseIds,
+                        selectionMode = selectedCourseIds.isNotEmpty(),
+                        onToggleSelect = {
+                            if (course.id in selectedCourseIds) selectedCourseIds.remove(course.id)
+                            else selectedCourseIds.add(course.id)
+                        },
+                        onLongPress = {
+                            if (selectedCourseIds.isNotEmpty()) {
+                                if (course.id in selectedCourseIds) selectedCourseIds.remove(course.id)
+                                else selectedCourseIds.add(course.id)
+                            } else {
+                                courseActions = course
+                            }
+                        }
                     ) {
-                        onOpenCourse(course.id)
+                        if (selectedCourseIds.isNotEmpty()) {
+                            if (course.id in selectedCourseIds) selectedCourseIds.remove(course.id)
+                            else selectedCourseIds.add(course.id)
+                        } else {
+                            onOpenCourse(course.id)
+                        }
                     }
                 }
             }
@@ -84,17 +122,76 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     }
 
     courseActions?.let { course ->
-        CourseActionsDialog(
-            course = course,
-            onDismiss = { courseActions = null },
-            onRename = { newName ->
-                viewModel.renameCourse(course, newName)
-                courseActions = null
+        AlertDialog(
+            onDismissRequest = { courseActions = null },
+            title = { Text(course.name) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        renamingCourse = course
+                        courseActions = null
+                    }) { Text("Renommer…") }
+                    TextButton(onClick = {
+                        deletingCourse = course
+                        courseActions = null
+                    }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = {
+                        selectedCourseIds.add(course.id)
+                        courseActions = null
+                    }) { Text("Sélectionner d'autres matières…") }
+                }
             },
-            onDelete = {
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { courseActions = null }) { Text("Fermer") } }
+        )
+    }
+
+    renamingCourse?.let { course ->
+        var newName by remember(course.id) { mutableStateOf(course.name) }
+        AlertDialog(
+            onDismissRequest = { renamingCourse = null },
+            title = { Text("Renommer") },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("Nom de la matière") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newName.isNotBlank()) viewModel.renameCourse(course, newName.trim())
+                        renamingCourse = null
+                    },
+                    enabled = newName.isNotBlank()
+                ) { Text("Enregistrer") }
+            },
+            dismissButton = { TextButton(onClick = { renamingCourse = null }) { Text("Annuler") } }
+        )
+    }
+
+    deletingCourse?.let { course ->
+        ConfirmDialog(
+            message = "Supprimer \"${course.name}\" et ses documents ?",
+            onConfirm = {
                 viewModel.deleteCourse(course)
-                courseActions = null
-            }
+                deletingCourse = null
+            },
+            onDismiss = { deletingCourse = null }
+        )
+    }
+
+    if (confirmMultiDelete) {
+        ConfirmDialog(
+            message = "Supprimer les ${selectedCourseIds.size} matière(s) sélectionnée(s) (et leurs documents) ?",
+            onConfirm = {
+                courses.filter { it.id in selectedCourseIds }.forEach { viewModel.deleteCourse(it) }
+                selectedCourseIds.clear()
+                confirmMultiDelete = false
+            },
+            onDismiss = { confirmMultiDelete = false }
         )
     }
 
@@ -111,7 +208,14 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun CourseCard(course: Course, onLongPress: () -> Unit, onOpen: () -> Unit) {
+private fun CourseCard(
+    course: Course,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onToggleSelect: () -> Unit,
+    onLongPress: () -> Unit,
+    onOpen: () -> Unit
+) {
     androidx.compose.material3.Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -119,7 +223,9 @@ private fun CourseCard(course: Course, onLongPress: () -> Unit, onOpen: () -> Un
             .combinedClickable(
                 onClick = onOpen,
                 onLongClick = onLongPress
-            )
+            ),
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+        else MaterialTheme.colorScheme.surface
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),

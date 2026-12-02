@@ -197,14 +197,6 @@ private fun ExamRow(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Row {
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Modifier")
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
-                }
-            }
         }
     }
 }
