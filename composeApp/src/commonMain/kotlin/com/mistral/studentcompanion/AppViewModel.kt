@@ -81,6 +81,8 @@ class AppViewModel(
             onResult(false, "Firebase (${test.statusCode}) : $hint")
             return@launch
         }
+        val local = LocalFileBackend(File(dataDir, "data.json"))
+        migrateAll(local, candidate, reuploadFiles = true)
         settings.set("cloud_projectId", projectId.trim())
         settings.set("cloud_apiKey", apiKey.trim())
         if (bucket.isNullOrBlank()) settings.set("cloud_bucket", null) else settings.set("cloud_bucket", bucket.trim())
@@ -91,12 +93,48 @@ class AppViewModel(
     }
 
     fun disconnectCloud() {
-        settings.set("cloud_projectId", null)
-        settings.set("cloud_apiKey", null)
-        settings.set("cloud_bucket", null)
-        backend = LocalFileBackend(File(dataDir, "data.json"))
-        _isCloud.value = false
-        refresh()
+        scope.launch {
+            settings.set("cloud_projectId", null)
+            settings.set("cloud_apiKey", null)
+            settings.set("cloud_bucket", null)
+            val localFile = File(dataDir, "data.json")
+            localFile.delete()
+            val fresh = LocalFileBackend(localFile)
+            migrateAll(backend, fresh, reuploadFiles = false)
+            backend = fresh
+            _isCloud.value = false
+            refresh()
+        }
+    }
+
+    private suspend fun migrateAll(from: Backend, to: Backend, reuploadFiles: Boolean) {
+        val existing = com.mistral.studentcompanion.data.Kind.values().associate { kind ->
+            kind to to.list(kind).mapNotNull { it["id"] as? Long }.toMutableSet()
+        }
+        for (kind in com.mistral.studentcompanion.data.Kind.values()) {
+            for (item in from.list(kind)) {
+                val id = item["id"] as? Long ?: continue
+                if (id in existing[kind]!!) continue
+                var data = item
+                for (key in listOf("fileUrl", "coverUrl")) {
+                    val url = item[key] as? String
+                    if (reuploadFiles && !url.isNullOrBlank() && url.startsWith("file:")) {
+                        val bytes = runCatching { File(java.net.URI(url)).readBytes() }.getOrNull()
+                        if (bytes != null) {
+                            val ext = url.substringBefore('?').substringAfterLast('.', "bin")
+                            val newUrl = runCatching {
+                                to.uploadFile("migrate_${kind.name.lowercase()}_${id}.$ext", bytes)
+                            }.getOrDefault("")
+                            if (newUrl.isNotBlank()) {
+                                data = data.toMutableMap().also { it[key] = newUrl }
+                            }
+                        }
+                    }
+                }
+                to.put(kind, id, data)
+                existing[kind]!!.add(id)
+            }
+        }
     }
 
     fun setTheme(name: String) {
