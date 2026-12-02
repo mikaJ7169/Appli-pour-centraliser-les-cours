@@ -109,7 +109,7 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
             ConnectionTest(true, resp.code, null)
         } else {
             val msg = runCatching {
-                val root = Json.parseToJsonElement(resp.body()).jsonObject
+                val root = Json.parseToJsonElement(resp.body).jsonObject
                 root["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
             }.getOrNull()
             ConnectionTest(false, resp.code, msg)
