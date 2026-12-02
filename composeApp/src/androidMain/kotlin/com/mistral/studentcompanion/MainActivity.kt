@@ -26,7 +26,9 @@ class MainActivity : ComponentActivity() {
             ocr = MlKitOcr(),
             opener = AndroidUrlOpener(this),
             saver = AndroidFileSaver(this),
-            backupSaver = AndroidBackupSaver(this)
+            backupSaver = AndroidBackupSaver(this),
+            oauthBrowser = AndroidOAuthBrowser(this),
+            oauthListener = AndroidOAuthListener()
         )
 
         window.statusBarColor = android.graphics.Color.parseColor("#0A0A0A")

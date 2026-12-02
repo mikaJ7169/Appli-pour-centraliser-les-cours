@@ -46,7 +46,9 @@ fun main() {
         ocr = NoopOcr(),
         opener = DesktopUrlOpener(),
         saver = DesktopFileSaver(),
-        backupSaver = DesktopBackupSaver()
+        backupSaver = DesktopBackupSaver(),
+        oauthBrowser = DesktopOAuthBrowser(),
+        oauthListener = DesktopOAuthListener()
     )
 
     application {

@@ -29,3 +29,12 @@ interface FileSaver {
 interface BackupSaver {
     fun saveBackup(bytes: ByteArray, onDone: (Boolean) -> Unit)
 }
+
+interface OAuthBrowser {
+    fun open(url: String)
+}
+
+interface OAuthListener {
+    fun start(): String
+    fun stop()
+}

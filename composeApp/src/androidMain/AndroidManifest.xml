@@ -38,6 +38,19 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <activity
+            android:name=".OAuthCallbackActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="altego" android:host="oauth" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".notifications.ReminderReceiver"
             android:enabled="true"

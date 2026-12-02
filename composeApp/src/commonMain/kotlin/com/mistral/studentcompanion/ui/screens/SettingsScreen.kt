@@ -43,7 +43,9 @@ import com.mistral.studentcompanion.ui.theme.ThemeOptions
 fun SettingsScreen(viewModel: AppViewModel) {
     val theme by viewModel.theme.collectAsState()
     val isCloud by viewModel.isCloud.collectAsState()
+    val isDrive by viewModel.isDrive.collectAsState()
     var showCloudDialog by remember { mutableStateOf(false) }
+    var showDriveDialog by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -92,7 +94,40 @@ fun SettingsScreen(viewModel: AppViewModel) {
             }
         }
         TextButton(onClick = { showCloudDialog = true }) {
-            Text(if (isCloud) "Modifier la connexion" else "Connecter un projet Firebase")
+            Text(if (isCloud && !isDrive) "Modifier la connexion Firebase" else "Connecter Firebase (alternative)")
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Card(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Google Drive", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (isDrive) "Connecté — tout est rangé dans le dossier ALTEGO de ton Drive"
+                        else "Stocke tout (données + fichiers) dans le dossier ALTEGO de ton Google Drive — gratuit",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    if (isDrive) Icons.Filled.Cloud else Icons.Filled.CloudOff,
+                    contentDescription = null,
+                    tint = if (isDrive) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Row {
+            if (isDrive) {
+                TextButton(onClick = { viewModel.disconnectCloud() }) { Text("Déconnecter") }
+            } else {
+                TextButton(onClick = { showDriveDialog = true }) { Text("Connecter Google Drive") }
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -136,7 +171,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v1.23",
+            "ALTEGO v2.0",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -145,6 +180,73 @@ fun SettingsScreen(viewModel: AppViewModel) {
     if (showCloudDialog) {
         CloudDialog(viewModel, onDismiss = { showCloudDialog = false })
     }
+
+    if (showDriveDialog) {
+        DriveDialog(viewModel, onDismiss = { showDriveDialog = false })
+    }
+}
+
+@Composable
+private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
+    var clientId by remember { mutableStateOf("") }
+    var clientSecret by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var connecting by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Google Drive") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Crée un ID client OAuth (Application de bureau ou Android) dans Google Cloud Console " +
+                        "avec l'API Google Drive activée, puis colle les deux valeurs ici. " +
+                        "Ton navigateur s'ouvrira pour autoriser l'accès à ton Drive.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = clientId,
+                    onValueChange = { clientId = it },
+                    label = { Text("ID client OAuth") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = clientSecret,
+                    onValueChange = { clientSecret = it },
+                    label = { Text("Code secret client") },
+                    singleLine = true
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    when {
+                        clientId.isBlank() || clientSecret.isBlank() ->
+                            error = "ID client et secret requis."
+                        else -> {
+                            connecting = true
+                            error = null
+                            viewModel.connectDrive(clientId, clientSecret) { ok, detail ->
+                                connecting = false
+                                if (ok) onDismiss()
+                                else error = detail ?: "Connexion impossible."
+                            }
+                        }
+                    }
+                },
+                enabled = !connecting
+            ) {
+                if (connecting) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("  Connexion…")
+                } else Text("Connecter")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

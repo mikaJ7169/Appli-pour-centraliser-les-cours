@@ -1,6 +1,9 @@
 package com.mistral.studentcompanion
 
 import com.mistral.studentcompanion.data.Backend
+import com.mistral.studentcompanion.data.DriveBackend
+import com.mistral.studentcompanion.data.DriveAuth
+import com.mistral.studentcompanion.data.OAuthCodes
 import com.mistral.studentcompanion.data.LocalFileBackend
 import com.mistral.studentcompanion.data.Course
 import com.mistral.studentcompanion.data.CourseDocument
@@ -28,6 +31,8 @@ import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Notifier
 import com.mistral.studentcompanion.platform.Ocr
 import com.mistral.studentcompanion.platform.BackupSaver
+import com.mistral.studentcompanion.platform.OAuthBrowser
+import com.mistral.studentcompanion.platform.OAuthListener
 import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class AppViewModel(
@@ -46,7 +52,9 @@ class AppViewModel(
     private val ocr: Ocr,
     private val opener: UrlOpener,
     private val saver: FileSaver,
-    val backupSaver: BackupSaver
+    val backupSaver: BackupSaver,
+    private val oauthBrowser: OAuthBrowser,
+    private val oauthListener: OAuthListener
 ) {
 
     var backend: Backend = createBackendFromSettings()
@@ -55,6 +63,12 @@ class AppViewModel(
     val theme = MutableStateFlow(settings.get("theme") ?: "orange")
 
     private fun createBackendFromSettings(): Backend {
+        val driveRefresh = settings.get("drive_refreshToken")
+        val driveClientId = settings.get("drive_clientId")
+        val driveSecret = settings.get("drive_clientSecret")
+        if (driveRefresh != null && driveClientId != null && driveSecret != null) {
+            runCatching { DriveBackend(driveClientId, driveSecret, settings) }.getOrNull()?.let { return it }
+        }
         val projectId = settings.get("cloud_projectId")
         val apiKey = settings.get("cloud_apiKey")
         if (projectId != null && apiKey != null) {
@@ -65,6 +79,9 @@ class AppViewModel(
 
     private val _isCloud = MutableStateFlow(backend !is LocalFileBackend)
     val isCloud: StateFlow<Boolean> = _isCloud
+
+    private val _isDrive = MutableStateFlow(backend is DriveBackend)
+    val isDrive: StateFlow<Boolean> = _isDrive
 
     fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean, String?) -> Unit) = scope.launch {
         val candidate = try {
@@ -103,11 +120,65 @@ class AppViewModel(
         onResult(true, null)
     }
 
+    fun connectDrive(clientId: String, clientSecret: String, onResult: (Boolean, String?) -> Unit) = scope.launch {
+        OAuthCodes.pending = null
+        val redirectUri = oauthListener.start()
+        oauthBrowser.open(DriveAuth.authorizeUrl(clientId.trim(), redirectUri))
+        var code: String? = null
+        val deadline = System.currentTimeMillis() + 180_000
+        while (System.currentTimeMillis() < deadline) {
+            code = OAuthCodes.pending
+            if (code != null) break
+            delay(500)
+        }
+        oauthListener.stop()
+        if (code == null) {
+            onResult(false, "Connexion Google annulée ou expirée (3 min).")
+            return@launch
+        }
+        val token = runCatching {
+            DriveAuth.exchange(clientId.trim(), clientSecret.trim(), code, redirectUri)
+        }.getOrNull()
+        if (token == null) {
+            onResult(false, "Google a refusé la connexion — vérifie l'ID client et le secret.")
+            return@launch
+        }
+        settings.set("drive_clientId", clientId.trim())
+        settings.set("drive_clientSecret", clientSecret.trim())
+        settings.set("drive_refreshToken", token.refreshToken)
+        settings.set("drive_accessToken", token.accessToken)
+        settings.set("drive_tokenExpiry", (System.currentTimeMillis() + token.expiresInSeconds * 1000).toString())
+        val drive = runCatching {
+            val d = DriveBackend(clientId.trim(), clientSecret.trim(), settings)
+            if (!d.test()) null else d
+        }.getOrNull()
+        if (drive == null) {
+            settings.set("drive_refreshToken", null)
+            onResult(false, "Dossier ALTEGO inaccessible sur ton Drive — réessaie.")
+            return@launch
+        }
+        val previous = backend
+        runCatching { migrateAll(previous, drive, reuploadFiles = previous is LocalFileBackend) }
+        settings.set("cloud_projectId", null)
+        settings.set("cloud_apiKey", null)
+        settings.set("cloud_bucket", null)
+        backend = drive
+        _isCloud.value = true
+        _isDrive.value = true
+        refresh()
+        onResult(true, null)
+    }
+
     fun disconnectCloud() {
         scope.launch {
             settings.set("cloud_projectId", null)
             settings.set("cloud_apiKey", null)
             settings.set("cloud_bucket", null)
+            settings.set("drive_clientId", null)
+            settings.set("drive_clientSecret", null)
+            settings.set("drive_refreshToken", null)
+            settings.set("drive_accessToken", null)
+            settings.set("drive_tokenExpiry", null)
             val localFile = File(dataDir, "data.json")
             localFile.delete()
             val fresh = LocalFileBackend(localFile)
