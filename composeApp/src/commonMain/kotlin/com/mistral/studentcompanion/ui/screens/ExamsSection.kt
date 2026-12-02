@@ -1,5 +1,7 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -24,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +46,8 @@ fun ExamsSection(viewModel: AppViewModel) {
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Exam?>(null) }
     var deleting by remember { mutableStateOf<Exam?>(null) }
+    val selectedIds = remember { mutableStateListOf<Long>() }
+    var confirmMultiDelete by remember { mutableStateOf(false) }
 
     val now = System.currentTimeMillis()
     val upcoming = exams.filter { it.timestamp >= now }.sortedBy { it.timestamp }
@@ -60,6 +66,22 @@ fun ExamsSection(viewModel: AppViewModel) {
             }
         }
 
+        if (selectedIds.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${selectedIds.size} sélectionnée(s)", style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    TextButton(onClick = { confirmMultiDelete = true }) {
+                        Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = { selectedIds.clear() }) { Text("Annuler") }
+                }
+            }
+        }
+
         if (upcoming.isEmpty()) {
             Text("Aucune évaluation à venir.", style = MaterialTheme.typography.bodySmall)
         }
@@ -69,6 +91,11 @@ fun ExamsSection(viewModel: AppViewModel) {
                 ExamRow(
                     exam = exam,
                     courseName = course?.name ?: "?",
+                    selected = exam.id in selectedIds,
+                    selectionMode = selectedIds.isNotEmpty(),
+                    onToggleSelect = {
+                        if (exam.id in selectedIds) selectedIds.remove(exam.id) else selectedIds.add(exam.id)
+                    },
                     onEdit = { editing = exam },
                     onDelete = { deleting = exam }
                 )
@@ -80,6 +107,11 @@ fun ExamsSection(viewModel: AppViewModel) {
                     ExamRow(
                         exam = exam,
                         courseName = course?.name ?: "?",
+                        selected = exam.id in selectedIds,
+                        selectionMode = selectedIds.isNotEmpty(),
+                        onToggleSelect = {
+                            if (exam.id in selectedIds) selectedIds.remove(exam.id) else selectedIds.add(exam.id)
+                        },
                         onEdit = { editing = exam },
                         onDelete = { deleting = exam }
                     )
@@ -93,6 +125,18 @@ fun ExamsSection(viewModel: AppViewModel) {
             message = "Supprimer l'évaluation \"${exam.title}\" ?",
             onConfirm = { viewModel.deleteExam(exam); deleting = null },
             onDismiss = { deleting = null }
+        )
+    }
+
+    if (confirmMultiDelete) {
+        ConfirmDialog(
+            message = "Supprimer les ${selectedIds.size} évaluation(s) sélectionnée(s) (et leurs rappels) ?",
+            onConfirm = {
+                exams.filter { it.id in selectedIds }.forEach { viewModel.deleteExam(it) }
+                selectedIds.clear()
+                confirmMultiDelete = false
+            },
+            onDismiss = { confirmMultiDelete = false }
         )
     }
 
@@ -118,9 +162,28 @@ fun ExamsSection(viewModel: AppViewModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ExamRow(exam: Exam, courseName: String, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+private fun ExamRow(
+    exam: Exam,
+    courseName: String,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onToggleSelect: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .combinedClickable(
+                onClick = { if (selectionMode) onToggleSelect() else onEdit() },
+                onLongClick = onToggleSelect
+            ),
+        colors = if (selected) CardDefaults.colors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+        else CardDefaults.colors()
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

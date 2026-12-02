@@ -83,7 +83,9 @@ object IcsParser {
 
         if (rrule.contains("FREQ=WEEKLY")) {
             val byday = Regex("BYDAY=([A-Z,]+)").find(rrule)?.groupValues?.get(1)?.split(",") ?: emptyList()
-            val days = byday.mapNotNull { dayCodes[it.trim()] }.ifEmpty {
+            val days = byday.mapNotNull {
+                dayCodes[it.trim()] ?: dayCodes[it.trim().takeLast(2)]
+            }.ifEmpty {
                 val cal = Calendar.getInstance().apply { time = start }
                 listOf(cal.get(Calendar.DAY_OF_WEEK))
             }

@@ -372,17 +372,12 @@ class AppViewModel(
     val importError: StateFlow<String?> = _importError
 
     fun clearImportedSchedule(onDone: () -> Unit = {}) = scope.launch {
-        _schedule.value.forEach { remove(it) }
-        _exams.value.forEach { remove(it) }
-        _oneOffEvents.value.forEach { remove(it) }
-        _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }.forEach { remove(it) }
-        _schedule.value = emptyList()
-        _exams.value = emptyList()
-        _oneOffEvents.value = emptyList()
-        _reminders.value = _reminders.value.filter {
-            it.examId == null && !isImportedReminderTitle(it.title)
-        }
-        notifier.rescheduleAll(_reminders.value.filter { it.timestamp > System.currentTimeMillis() })
+        _schedule.value.forEach { runCatching { remove(it) } }
+        _exams.value.forEach { runCatching { remove(it) } }
+        _oneOffEvents.value.forEach { runCatching { remove(it) } }
+        _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }
+            .forEach { runCatching { remove(it); notifier.cancel(it) } }
+        refresh()
         onDone()
     }
 
@@ -560,12 +555,13 @@ class AppViewModel(
     }
 
     fun deleteExam(exam: Exam) = scope.launch {
-        remove(exam)
-        _exams.value = _exams.value.filter { it.id != exam.id }
+        runCatching { remove(exam) }
         _reminders.value.filter { it.examId == exam.id }.forEach {
-            _reminders.value = _reminders.value - it
+            runCatching { remove(it) }
             notifier.cancel(it)
         }
+        _exams.value = _exams.value.filter { it.id != exam.id }
+        _reminders.value = _reminders.value.filter { it.examId != exam.id }
     }
 
     fun addReminder(reminder: Reminder) = scope.launch {

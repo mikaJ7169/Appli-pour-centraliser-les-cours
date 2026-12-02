@@ -1,5 +1,7 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,6 +43,8 @@ fun RemindersSection(viewModel: AppViewModel) {
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var deleting by remember { mutableStateOf<Reminder?>(null) }
+    val selectedIds = remember { mutableStateListOf<Long>() }
+    var confirmMultiDelete by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
 
     Column {
@@ -55,12 +61,36 @@ fun RemindersSection(viewModel: AppViewModel) {
         }
 
         val upcoming = reminders.filter { it.timestamp >= now }.sortedBy { it.timestamp }
+        if (selectedIds.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${selectedIds.size} sélectionné(s)", style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    TextButton(onClick = { confirmMultiDelete = true }) {
+                        Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = { selectedIds.clear() }) { Text("Annuler") }
+                }
+            }
+        }
         if (upcoming.isEmpty()) {
             Text("Aucun rappel à venir.", style = MaterialTheme.typography.bodySmall)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(upcoming, key = { it.id }) { reminder ->
-                ReminderRow(reminder, onEdit = { editing = reminder }, onDelete = { deleting = reminder })
+                ReminderRow(
+                    reminder,
+                    selected = reminder.id in selectedIds,
+                    selectionMode = selectedIds.isNotEmpty(),
+                    onToggleSelect = {
+                        if (reminder.id in selectedIds) selectedIds.remove(reminder.id) else selectedIds.add(reminder.id)
+                    },
+                    onEdit = { editing = reminder },
+                    onDelete = { deleting = reminder }
+                )
             }
         }
     }
@@ -70,6 +100,18 @@ fun RemindersSection(viewModel: AppViewModel) {
             message = "Supprimer le rappel \"${reminder.title}\" ?",
             onConfirm = { viewModel.deleteReminder(reminder); deleting = null },
             onDismiss = { deleting = null }
+        )
+    }
+
+    if (confirmMultiDelete) {
+        ConfirmDialog(
+            message = "Supprimer les ${selectedIds.size} rappel(s) sélectionné(s) ?",
+            onConfirm = {
+                reminders.filter { it.id in selectedIds }.forEach { viewModel.deleteReminder(it) }
+                selectedIds.clear()
+                confirmMultiDelete = false
+            },
+            onDismiss = { confirmMultiDelete = false }
         )
     }
 
@@ -90,9 +132,27 @@ fun RemindersSection(viewModel: AppViewModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ReminderRow(reminder: Reminder, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+private fun ReminderRow(
+    reminder: Reminder,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onToggleSelect: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .combinedClickable(
+                onClick = { if (selectionMode) onToggleSelect() else onEdit() },
+                onLongClick = onToggleSelect
+            ),
+        colors = if (selected) CardDefaults.colors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+        else CardDefaults.colors()
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
