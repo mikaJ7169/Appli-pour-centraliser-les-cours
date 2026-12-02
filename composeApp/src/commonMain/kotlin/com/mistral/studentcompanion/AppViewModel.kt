@@ -396,23 +396,17 @@ class AppViewModel(
                 items
             }
             var done = 0
-            fun bump() {
-                done++
-                if (total > 0) _edtProgress.value = (done.toFloat() / total).coerceAtMost(1f)
-            }
             for (kind in kinds) {
                 var rounds = 0
                 while (rounds < 6) {
                     val items = if (rounds == 0) initial.getValue(kind)
                     else runCatching { backend.list(kind) }.getOrDefault(emptyList())
                     if (items.isEmpty()) break
-                    items.forEach { item ->
-                        val id = item["id"] as? Long
-                        if (id != null) {
-                            runCatching { backend.delete(kind, id) }
-                            bump()
-                        }
-                    }
+                    val ids = items.mapNotNull { it["id"] as? Long }
+                    val ok = runCatching { backend.deleteBatch(kind, ids) }.getOrDefault(false)
+                    if (!ok) ids.forEach { runCatching { backend.delete(kind, it) } }
+                    done += ids.size
+                    if (total > 0) _edtProgress.value = (done.toFloat() / total).coerceAtMost(1f)
                     rounds++
                 }
             }
@@ -427,13 +421,13 @@ class AppViewModel(
                     examId != null || isImportedReminderTitle(title)
                 }
                 if (targets.isEmpty()) break
-                targets.forEach { item ->
-                    val id = item["id"] as? Long
-                    if (id != null) {
-                        runCatching { backend.delete(com.mistral.studentcompanion.data.Kind.REMINDER, id) }
-                        bump()
-                    }
-                }
+                val ids = targets.mapNotNull { it["id"] as? Long }
+                val ok = runCatching {
+                    backend.deleteBatch(com.mistral.studentcompanion.data.Kind.REMINDER, ids)
+                }.getOrDefault(false)
+                if (!ok) ids.forEach { runCatching { backend.delete(com.mistral.studentcompanion.data.Kind.REMINDER, it) } }
+                done += ids.size
+                if (total > 0) _edtProgress.value = (done.toFloat() / total).coerceAtMost(1f)
                 rounds++
             }
             _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }
@@ -478,20 +472,21 @@ class AppViewModel(
             }
         }
         var slotCount = 0
+        val slotEntities = mutableListOf<ScheduleSlot>()
         for (slot in result.weeklySlots) {
             val courseId = courseIdFor(slot.courseName)
-            val slotSaved = runCatching {
-                put(
-                    ScheduleSlot(
-                        courseId = courseId,
-                        dayOfWeek = slot.dayOfWeek,
-                        startMinutes = slot.startMinutes,
-                        endMinutes = slot.endMinutes,
-                        room = slot.room
-                    )
+            val slotId = runCatching { backend.nextId() }
+                .getOrDefault(System.currentTimeMillis() + slotEntities.size)
+            slotEntities.add(
+                ScheduleSlot(
+                    id = slotId,
+                    courseId = courseId,
+                    dayOfWeek = slot.dayOfWeek,
+                    startMinutes = slot.startMinutes,
+                    endMinutes = slot.endMinutes,
+                    room = slot.room
                 )
-            }
-            if (slotSaved.isFailure) writeFailures++
+            )
             bumpImport()
             slotCount++
             val detected = detectKeywords(slot.courseName)
@@ -504,12 +499,21 @@ class AppViewModel(
                     timestamp = slot.firstStart,
                     room = slot.room
                 )
-                val saved = put(exam) as Exam
-                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                val saved = runCatching { put(exam) as Exam }.getOrNull()
+                if (saved != null) {
+                    _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                    ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                } else writeFailures++
                 examCount++
             }
         }
+        val slotsOk = runCatching {
+            backend.putBatch(
+                com.mistral.studentcompanion.data.Kind.SLOT,
+                slotEntities.map { com.mistral.studentcompanion.data.entityToMap(it) }
+            )
+        }.getOrDefault(false)
+        if (!slotsOk) writeFailures += slotEntities.size
         var rdvCount = 0
         for (event in result.oneOffEvents) {
             val detected = detectKeywords(event.title)

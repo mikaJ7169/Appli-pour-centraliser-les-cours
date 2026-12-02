@@ -4,6 +4,7 @@ import com.mistral.studentcompanion.data.Backend
 import com.mistral.studentcompanion.data.Kind
 import com.mistral.studentcompanion.data.collectionName
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -146,7 +147,52 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
             })
         }.toString()
         request("PATCH", "${baseUrl(kind)}/$id", body)
-        Thread.sleep(20)
+    }
+
+    private fun docPath(kind: Kind, id: Long): String =
+        "projects/$projectId/databases/(default)/documents/${collectionName(kind)}/$id"
+
+    private fun batchWrite(writes: List<JsonObject>): Boolean {
+        var remaining = writes
+        while (remaining.isNotEmpty()) {
+            val chunk = remaining.take(400)
+            remaining = remaining.drop(400)
+            val body = buildJsonObject {
+                put("writes", JsonArray(chunk))
+            }.toString()
+            val resp = request(
+                "POST",
+                "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents:batchWrite",
+                body
+            )
+            if (resp == null) return false
+        }
+        return true
+    }
+
+    override suspend fun putBatch(kind: Kind, items: List<Map<String, Any?>>): Boolean {
+        if (items.isEmpty()) return true
+        val writes = items.map { item ->
+            buildJsonObject {
+                put("update", buildJsonObject {
+                    put("name", docPath(kind, item["id"] as Long))
+                    put("fields", buildJsonObject {
+                        for ((k, v) in item) put(k, valueToFirestore(v))
+                    })
+                })
+            }
+        }
+        return batchWrite(writes)
+    }
+
+    override suspend fun deleteBatch(kind: Kind, ids: List<Long>): Boolean {
+        if (ids.isEmpty()) return true
+        val writes = ids.map { id ->
+            buildJsonObject {
+                put("delete", docPath(kind, id))
+            }
+        }
+        return batchWrite(writes)
     }
 
     override suspend fun delete(kind: Kind, id: Long) {

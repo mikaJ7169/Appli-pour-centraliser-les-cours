@@ -6,6 +6,18 @@ interface Backend {
     suspend fun delete(kind: Kind, id: Long)
     suspend fun uploadFile(name: String, bytes: ByteArray): String
 
+    suspend fun putBatch(kind: Kind, items: List<Map<String, Any?>>): Boolean {
+        for (item in items) {
+            put(kind, item["id"] as Long, item)
+        }
+        return true
+    }
+
+    suspend fun deleteBatch(kind: Kind, ids: List<Long>): Boolean {
+        for (id in ids) delete(kind, id)
+        return true
+    }
+
     suspend fun nextId(): Long = System.currentTimeMillis() + nextIdOffset.incrementAndGet()
 }
 
