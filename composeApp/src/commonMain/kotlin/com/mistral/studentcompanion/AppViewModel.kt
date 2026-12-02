@@ -374,25 +374,44 @@ class AppViewModel(
     private val _clearing = MutableStateFlow(false)
     val clearing: StateFlow<Boolean> = _clearing
 
+    private val _edtProgress = MutableStateFlow<Float?>(null)
+    val edtProgress: StateFlow<Float?> = _edtProgress
+
     fun clearImportedSchedule(onDone: () -> Unit = {}) = scope.launch {
         if (!_clearing.compareAndSet(expect = false, update = true)) {
             onDone()
             return@launch
         }
+        _edtProgress.value = 0f
         try {
             val kinds = listOf(
                 com.mistral.studentcompanion.data.Kind.SLOT,
                 com.mistral.studentcompanion.data.Kind.EXAM,
                 com.mistral.studentcompanion.data.Kind.EVENT
             )
+            var total = 0
+            val initial = kinds.associateWith { kind ->
+                val items = runCatching { backend.list(kind) }.getOrDefault(emptyList())
+                total += items.size
+                items
+            }
+            var done = 0
+            fun bump() {
+                done++
+                if (total > 0) _edtProgress.value = (done.toFloat() / total).coerceAtMost(1f)
+            }
             for (kind in kinds) {
                 var rounds = 0
                 while (rounds < 6) {
-                    val items = runCatching { backend.list(kind) }.getOrDefault(emptyList())
+                    val items = if (rounds == 0) initial.getValue(kind)
+                    else runCatching { backend.list(kind) }.getOrDefault(emptyList())
                     if (items.isEmpty()) break
                     items.forEach { item ->
                         val id = item["id"] as? Long
-                        if (id != null) runCatching { backend.delete(kind, id) }
+                        if (id != null) {
+                            runCatching { backend.delete(kind, id) }
+                            bump()
+                        }
                     }
                     rounds++
                 }
@@ -410,7 +429,10 @@ class AppViewModel(
                 if (targets.isEmpty()) break
                 targets.forEach { item ->
                     val id = item["id"] as? Long
-                    if (id != null) runCatching { backend.delete(com.mistral.studentcompanion.data.Kind.REMINDER, id) }
+                    if (id != null) {
+                        runCatching { backend.delete(com.mistral.studentcompanion.data.Kind.REMINDER, id) }
+                        bump()
+                    }
                 }
                 rounds++
             }
@@ -419,6 +441,7 @@ class AppViewModel(
             refresh()
         } finally {
             _clearing.value = false
+            _edtProgress.value = null
         }
         onDone()
     }
@@ -432,8 +455,15 @@ class AppViewModel(
             _importError.value = "Impossible de lire le fichier. Réessaie depuis l'écran Emploi du temps."
             return@launch
         }
+        _edtProgress.value = 0f
         try {
         val result = IcsParser.parse(String(bytes))
+        val importTotal = (result.weeklySlots.size + result.oneOffEvents.size).coerceAtLeast(1)
+        var importDone = 0
+        fun bumpImport() {
+            importDone++
+            _edtProgress.value = (importDone.toFloat() / importTotal).coerceAtMost(1f)
+        }
         val byName = _courses.value.associate {
             shortCourseName(cleanCourseName(it.name)) to it.id
         }.toMutableMap()
@@ -458,6 +488,7 @@ class AppViewModel(
                     room = slot.room
                 )
             )
+            bumpImport()
             slotCount++
             val detected = detectKeywords(slot.courseName)
             if (detected.isExam && slot.firstStart > System.currentTimeMillis()) {
@@ -491,10 +522,12 @@ class AppViewModel(
                     val saved = put(exam) as Exam
                     _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
                     ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                    bumpImport()
                     examCount++
                 }
                 detected.isRdv -> {
                     put(event)
+                    bumpImport()
                     addReminderInternal(
                         Reminder(
                             title = "RDV : ${detected.cleaned.ifBlank { event.title }}",
@@ -503,10 +536,12 @@ class AppViewModel(
                             timestamp = (event.timestamp - 60 * 60 * 1000L).coerceAtLeast(System.currentTimeMillis() + 60000L)
                         )
                     )
+                    bumpImport()
                     rdvCount++
                 }
                 detected.isVisio -> {
                     put(event)
+                    bumpImport()
                     addReminderInternal(
                         Reminder(
                             title = "Visio : ${detected.cleaned.ifBlank { event.title }}",
@@ -516,9 +551,13 @@ class AppViewModel(
                         )
                     )
                 }
-                else -> put(event)
+                else -> {
+                    put(event)
+                    bumpImport()
+                }
             }
         }
+        _edtProgress.value = null
         refresh()
         val total = result.weeklySlots.size + result.oneOffEvents.size
         if (total == 0) {
@@ -533,6 +572,8 @@ class AppViewModel(
         } catch (e: Exception) {
             _importError.value = "Erreur d'import : " + (e.message ?: e::class.simpleName)
             e.printStackTrace()
+        } finally {
+            _edtProgress.value = null
         }
     }
 

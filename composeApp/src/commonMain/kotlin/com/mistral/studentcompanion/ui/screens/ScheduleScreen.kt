@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -66,6 +67,7 @@ fun ScheduleScreen(viewModel: AppViewModel) {
     val allReminders by viewModel.reminders.collectAsState()
     val importError by viewModel.importError.collectAsState()
     val clearing by viewModel.clearing.collectAsState()
+    val edtProgress by viewModel.edtProgress.collectAsState()
     var section by remember { mutableStateOf("creneaux") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var showAddSlot by remember { mutableStateOf(false) }
@@ -88,6 +90,12 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 title = "Emploi du temps"
             )
 
+            edtProgress?.let { progress ->
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                )
+            }
             importStatus?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
