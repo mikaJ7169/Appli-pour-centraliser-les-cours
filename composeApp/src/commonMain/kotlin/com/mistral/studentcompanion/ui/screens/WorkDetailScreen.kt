@@ -54,6 +54,7 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
     val periods by viewModel.workPeriods.collectAsState()
     val workItems by viewModel.workItemsFor(periodId).collectAsState()
     val allTasks by viewModel.workTasks.collectAsState()
+    val uploadError by viewModel.uploadError.collectAsState()
     val period = periods.firstOrNull { it.id == periodId }
     val items = workItems.filter { it.periodId == periodId }
     val tasks = allTasks.filter { it.periodId == periodId }
@@ -193,6 +194,11 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
         }
 
         Spacer(Modifier.height(16.dp))
+        uploadError?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        Spacer(Modifier.height(8.dp))
+
         FolderBrowser(
             folders = folders,
             selectedFolder = selectedFolder,

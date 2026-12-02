@@ -48,6 +48,7 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
     val courses by viewModel.courses.collectAsState()
     val documents by viewModel.documentsFor(courseId).collectAsState()
     val scanning by viewModel.scanning.collectAsState()
+    val uploadError by viewModel.uploadError.collectAsState()
     val course = courses.firstOrNull { it.id == courseId }
     val courseDocs = documents.filter { it.courseId == courseId }
 
@@ -120,6 +121,11 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
         }
 
         Spacer(Modifier.height(16.dp))
+        uploadError?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        Spacer(Modifier.height(8.dp))
+
         FolderBrowser(
             folders = folders,
             selectedFolder = selectedFolder,

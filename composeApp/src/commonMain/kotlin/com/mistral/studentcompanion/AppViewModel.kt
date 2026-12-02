@@ -291,7 +291,8 @@ class AppViewModel(
         _scanning.value = true
         try {
             val text = runCatching { ocr.recognize(bytes) }.getOrDefault("")
-            val url = backend.uploadFile("scan_${System.currentTimeMillis()}.jpg", bytes)
+            val url = uploadFileOrReport("scan_${System.currentTimeMillis()}.jpg", bytes)
+            if (url.isBlank()) return@launch
             put(
                 CourseDocument(
                     courseId = course.id,
@@ -311,7 +312,8 @@ class AppViewModel(
     fun attachCourseMedia(course: Course, folder: String, bytes: ByteArray?, isVideo: Boolean) = scope.launch {
         if (bytes == null) return@launch
         val kind = if (isVideo) "video" else "photo"
-        val url = backend.uploadFile("course_${System.currentTimeMillis()}.${if (isVideo) "mp4" else "jpg"}", bytes)
+        val url = uploadFileOrReport("course_${System.currentTimeMillis()}.${if (isVideo) "mp4" else "jpg"}", bytes)
+        if (url.isBlank()) return@launch
         val saved = put(
             CourseDocument(
                 courseId = course.id,
@@ -327,7 +329,8 @@ class AppViewModel(
     fun attachCourseFile(course: Course, folder: String, bytes: ByteArray?, fileName: String?) = scope.launch {
         if (bytes == null) return@launch
         val ext = fileName?.substringAfterLast('.', "bin") ?: "bin"
-        val url = backend.uploadFile("course_${System.currentTimeMillis()}.$ext", bytes)
+        val url = uploadFileOrReport("course_${System.currentTimeMillis()}.$ext", bytes)
+        if (url.isBlank()) return@launch
         val saved = put(
             CourseDocument(
                 courseId = course.id,
@@ -393,6 +396,20 @@ class AppViewModel(
 
     private val _importError = MutableStateFlow<String?>(null)
     val importError: StateFlow<String?> = _importError
+
+    private val _uploadError = MutableStateFlow<String?>(null)
+    val uploadError: StateFlow<String?> = _uploadError
+
+    private fun uploadFileOrReport(name: String, bytes: ByteArray): String {
+        val url = runCatching { backend.uploadFile(name, bytes) }.getOrDefault("")
+        _uploadError.value = if (url.isBlank()) {
+            "Échec d'envoi du fichier au cloud. Vérifie que Storage est activé dans la console Firebase " +
+                "(menu Storage > Commencer) et que le nom du bucket est correct dans Réglages > Cloud."
+        } else {
+            null
+        }
+        return url
+    }
 
     private val _clearing = MutableStateFlow(false)
     val clearing: StateFlow<Boolean> = _clearing
@@ -713,7 +730,8 @@ class AppViewModel(
 
     fun setPeriodCover(period: WorkPeriod, bytes: ByteArray?) = scope.launch {
         if (bytes == null) return@launch
-        val url = backend.uploadFile("cover_${System.currentTimeMillis()}.jpg", bytes)
+        val url = uploadFileOrReport("cover_${System.currentTimeMillis()}.jpg", bytes)
+        if (url.isBlank()) return@launch
         val updated = period.copy(coverUrl = url)
         put(updated)
         _workPeriods.value = _workPeriods.value.map { if (it.id == updated.id) updated else it }
@@ -791,7 +809,8 @@ class AppViewModel(
         if (bytes == null) return@launch
         val ext = if (isVideo) "mp4" else "jpg"
         val kind = if (isVideo) "video" else "photo"
-        val url = backend.uploadFile("work_${System.currentTimeMillis()}.$ext", bytes)
+        val url = uploadFileOrReport("work_${System.currentTimeMillis()}.$ext", bytes)
+        if (url.isBlank()) return@launch
         val saved = put(
             WorkItem(
                 periodId = period.id,
@@ -809,7 +828,8 @@ class AppViewModel(
         _scanning.value = true
         try {
             val text = runCatching { ocr.recognize(bytes) }.getOrDefault("")
-            val url = backend.uploadFile("work_scan_${System.currentTimeMillis()}.jpg", bytes)
+            val url = uploadFileOrReport("work_scan_${System.currentTimeMillis()}.jpg", bytes)
+            if (url.isBlank()) return@launch
             val saved = put(
                 WorkItem(
                     periodId = period.id,
@@ -829,7 +849,8 @@ class AppViewModel(
     fun attachWorkFile(period: WorkPeriod, folder: String, bytes: ByteArray?, fileName: String?) = scope.launch {
         if (bytes == null) return@launch
         val ext = fileName?.substringAfterLast('.', "bin") ?: "bin"
-        val url = backend.uploadFile("work_${System.currentTimeMillis()}.$ext", bytes)
+        val url = uploadFileOrReport("work_${System.currentTimeMillis()}.$ext", bytes)
+        if (url.isBlank()) return@launch
         val saved = put(
             WorkItem(
                 periodId = period.id,
