@@ -1,14 +1,20 @@
 package com.mistral.studentcompanion.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -36,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
@@ -145,13 +152,13 @@ fun FolderBrowser(
 
 @Composable
 private fun ItemRow(item: UiItem, onOpen: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().fadeIn()) {
+    Card(Modifier.fillMaxWidth().fadeIn().clickable(onClick = onOpen)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Icon(defaultKindIcon(item.kind), contentDescription = defaultKindLabel(item.kind))
                 Column(Modifier.padding(start = 8.dp)) {
                     Text(
@@ -211,4 +218,44 @@ private fun NewFolderDialog(existing: List<String>, onDismiss: () -> Unit, onCon
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
+}
+
+fun isImageUrl(url: String): Boolean {
+    val ext = url.substringBefore('?').substringAfterLast('.', "").lowercase()
+    return ext in setOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "heic")
+}
+
+@Composable
+fun MediaViewer(item: UiItem, onDismiss: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xE6000000))
+            .clickable { onDismiss() },
+        contentAlignment = Alignment.Center
+    ) {
+        if (item.kind == "photo" || isImageUrl(item.url)) {
+            RemoteImage(
+                url = item.url,
+                contentDescription = item.title,
+                modifier = Modifier.fillMaxSize().padding(8.dp)
+            )
+        } else if (item.text.isNotBlank()) {
+            Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState())) {
+                Text(item.title, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Spacer(Modifier.padding(8.dp))
+                Text(item.text, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFDDDDDD))
+            }
+        } else {
+            Text(
+                "Aucun aperçu intégré pour ce type de fichier.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White
+            )
+        }
+        TextButton(
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        ) { Text("Fermer", color = Color.White) }
+    }
 }

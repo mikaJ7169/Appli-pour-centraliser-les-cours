@@ -1,6 +1,7 @@
 package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
@@ -53,9 +54,11 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
     var selectedFolder by remember { mutableStateOf("Général") }
     var showAddNote by remember { mutableStateOf(false) }
     var docToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.CourseDocument?>(null) }
+    var viewerItem by remember { mutableStateOf<UiItem?>(null) }
 
     val folders = courseDocs.map { it.folder }.distinct()
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         course?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,13 +132,21 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
             items = courseDocs
                 .filter { it.folder == selectedFolder }
                 .map { it.toUi() },
-            onOpenItem = { viewModel.openFile(it.url) },
+            onOpenItem = { item ->
+                when {
+                    item.kind == "photo" || isImageUrl(item.url) -> viewerItem = item
+                    item.url.isBlank() && item.text.isNotBlank() -> viewerItem = item
+                    else -> viewModel.openFile(item.url)
+                }
+            },
             onDeleteItem = { item ->
                 courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.deleteCourseDocument(it) }
             }
         )
     }
 
+    viewerItem?.let { item -> MediaViewer(item, onDismiss = { viewerItem = null }) }
+    }
     docToDelete?.let { doc ->
         ConfirmDialog(
             message = "Supprimer \"${doc.title}\" ?",

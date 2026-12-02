@@ -63,10 +63,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
     var showAddTask by remember { mutableStateOf(false) }
     var showEditProject by remember { mutableStateOf(false) }
     var itemToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.WorkItem?>(null) }
+    var viewerItem by remember { mutableStateOf<UiItem?>(null) }
     var taskToDelete by remember { mutableStateOf<com.mistral.studentcompanion.data.WorkTask?>(null) }
 
     val folders = items.map { it.folder }.distinct()
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         if (period == null) {
             androidx.compose.material3.FilledTonalIconButton(onClick = onBack) {
@@ -203,13 +205,21 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
             items = items
                 .filter { it.folder == selectedFolder }
                 .map { it.toUi() },
-            onOpenItem = { viewModel.openFile(it.url) },
+            onOpenItem = { item ->
+                when {
+                    item.kind == "photo" || isImageUrl(item.url) -> viewerItem = item
+                    item.url.isBlank() && item.text.isNotBlank() -> viewerItem = item
+                    else -> viewModel.openFile(item.url)
+                }
+            },
             onDeleteItem = { item ->
                 items.firstOrNull { it.id == item.id }?.let { itemToDelete = it }
             }
         )
     }
 
+    viewerItem?.let { item -> MediaViewer(item, onDismiss = { viewerItem = null }) }
+    }
     itemToDelete?.let { item ->
         ConfirmDialog(
             message = "Supprimer \"${item.title}\" ?",
