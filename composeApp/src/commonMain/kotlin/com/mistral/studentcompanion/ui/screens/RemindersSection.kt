@@ -150,8 +150,8 @@ private fun ReminderRow(
                 onClick = { if (selectionMode) onToggleSelect() else onEdit() },
                 onLongClick = onToggleSelect
             ),
-        colors = if (selected) CardDefaults.colors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-        else CardDefaults.colors()
+        colors = if (selected) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+        else CardDefaults.cardColors()
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
