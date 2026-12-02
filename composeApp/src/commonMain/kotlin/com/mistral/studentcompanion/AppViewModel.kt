@@ -460,6 +460,7 @@ class AppViewModel(
         val result = IcsParser.parse(String(bytes))
         val importTotal = (result.weeklySlots.size + result.oneOffEvents.size).coerceAtLeast(1)
         var importDone = 0
+        var writeFailures = 0
         fun bumpImport() {
             importDone++
             _edtProgress.value = (importDone.toFloat() / importTotal).coerceAtMost(1f)
@@ -479,15 +480,18 @@ class AppViewModel(
         var slotCount = 0
         for (slot in result.weeklySlots) {
             val courseId = courseIdFor(slot.courseName)
-            put(
-                ScheduleSlot(
-                    courseId = courseId,
-                    dayOfWeek = slot.dayOfWeek,
-                    startMinutes = slot.startMinutes,
-                    endMinutes = slot.endMinutes,
-                    room = slot.room
+            val slotSaved = runCatching {
+                put(
+                    ScheduleSlot(
+                        courseId = courseId,
+                        dayOfWeek = slot.dayOfWeek,
+                        startMinutes = slot.startMinutes,
+                        endMinutes = slot.endMinutes,
+                        room = slot.room
+                    )
                 )
-            )
+            }
+            if (slotSaved.isFailure) writeFailures++
             bumpImport()
             slotCount++
             val detected = detectKeywords(slot.courseName)
@@ -519,14 +523,16 @@ class AppViewModel(
                         timestamp = event.timestamp,
                         room = event.room
                     )
-                    val saved = put(exam) as Exam
-                    _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                    ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                    val saved = runCatching { put(exam) as Exam }.getOrNull()
+                    if (saved != null) {
+                        _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                        ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                    } else writeFailures++
                     bumpImport()
                     examCount++
                 }
                 detected.isRdv -> {
-                    put(event)
+                    if (runCatching { put(event) }.isFailure) writeFailures++
                     bumpImport()
                     addReminderInternal(
                         Reminder(
@@ -540,7 +546,7 @@ class AppViewModel(
                     rdvCount++
                 }
                 detected.isVisio -> {
-                    put(event)
+                    if (runCatching { put(event) }.isFailure) writeFailures++
                     bumpImport()
                     addReminderInternal(
                         Reminder(
@@ -552,7 +558,7 @@ class AppViewModel(
                     )
                 }
                 else -> {
-                    put(event)
+                    if (runCatching { put(event) }.isFailure) writeFailures++
                     bumpImport()
                 }
             }
@@ -567,6 +573,10 @@ class AppViewModel(
         }
         if (result.droppedEvents > 0) {
             _importError.value = "${result.droppedEvents} événement(s) du fichier n'ont pas pu être lus."
+        }
+        if (writeFailures > 0) {
+            _importError.value = (if (_importError.value != null) _importError.value + " " else "") +
+                "$writeFailures écriture(s) ont échoué (réseau) — vérifie ta connexion puis relance l'import."
         }
         onDone(slotCount, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
         } catch (e: Exception) {

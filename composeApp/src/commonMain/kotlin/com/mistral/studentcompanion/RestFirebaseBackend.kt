@@ -92,7 +92,17 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
 
     private fun request(method: String, url: String, body: String? = null): String? {
         val fullUrl = url + (if (url.contains('?')) "&" else "?") + "key=$apiKey"
-        val resp = rawRequest(method, fullUrl, body?.toByteArray(), "application/json")
+        val retryCodes = setOf(429, 500, 502, 503, 504)
+        var last: RawResponse? = null
+        for (attempt in 0 until 4) {
+            last = runCatching { rawRequest(method, fullUrl, body?.toByteArray(), "application/json") }.getOrNull()
+            if (last == null || (last.code !in 200..299 && last.code in retryCodes)) {
+                Thread.sleep(400L * (attempt + 1))
+                continue
+            }
+            break
+        }
+        val resp = last ?: return null
         return if (resp.code in 200..299) resp.body else null
     }
 
@@ -136,6 +146,7 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
             })
         }.toString()
         request("PATCH", "${baseUrl(kind)}/$id", body)
+        Thread.sleep(20)
     }
 
     override suspend fun delete(kind: Kind, id: Long) {
