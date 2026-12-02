@@ -141,6 +141,12 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
             },
             onDeleteItem = { item ->
                 courseDocs.firstOrNull { it.id == item.id }?.let { docToDelete = it }
+            },
+            onMoveItem = { item, folder ->
+                courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.moveCourseDocument(it, folder) }
+            },
+            onCopyItem = { item, folder ->
+                courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.copyCourseDocument(it, folder) }
             }
         )
     }

@@ -214,6 +214,12 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
             },
             onDeleteItem = { item ->
                 items.firstOrNull { it.id == item.id }?.let { itemToDelete = it }
+            },
+            onMoveItem = { item, folder ->
+                items.firstOrNull { it.id == item.id }?.let { viewModel.moveWorkItem(it, folder) }
+            },
+            onCopyItem = { item, folder ->
+                items.firstOrNull { it.id == item.id }?.let { viewModel.copyWorkItem(it, folder) }
             }
         )
     }

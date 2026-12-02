@@ -86,10 +86,14 @@ fun FolderBrowser(
     onDeleteFolder: (String) -> Unit,
     items: List<UiItem>,
     onOpenItem: (UiItem) -> Unit,
-    onDeleteItem: (UiItem) -> Unit
+    onDeleteItem: (UiItem) -> Unit,
+    onMoveItem: (UiItem, String) -> Unit,
+    onCopyItem: (UiItem, String) -> Unit
 ) {
     var showAddFolder by remember { mutableStateOf(false) }
     var folderToDelete by remember { mutableStateOf<String?>(null) }
+    var actionItem by remember { mutableStateOf<UiItem?>(null) }
+    var pendingFolderAction by remember { mutableStateOf<String?>(null) }
     val extraFolders = remember { mutableStateListOf<String>() }
     val uniqueFolders = (listOf("Général") + folders + extraFolders).distinct()
 
@@ -125,9 +129,65 @@ fun FolderBrowser(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { item ->
-                ItemRow(item, onOpen = { onOpenItem(item) }, onDelete = { onDeleteItem(item) })
+                ItemRow(
+                    item,
+                    onOpen = { onOpenItem(item) },
+                    onDelete = { actionItem = item }
+                )
             }
         }
+    }
+
+    actionItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { actionItem = null },
+            title = { Text(item.title) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        pendingFolderAction = "move"
+                    }) { Text("Déplacer vers un dossier…") }
+                    TextButton(onClick = {
+                        pendingFolderAction = "copy"
+                    }) { Text("Copier vers un dossier…") }
+                    TextButton(onClick = {
+                        actionItem = null
+                        onDeleteItem(item)
+                    }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { actionItem = null }) { Text("Annuler") } }
+        )
+    }
+
+    if (pendingFolderAction != null && actionItem != null) {
+        val item = actionItem!!
+        val action = pendingFolderAction!!
+        AlertDialog(
+            onDismissRequest = { pendingFolderAction = null },
+            title = { Text(if (action == "move") "Déplacer « ${item.title} »" else "Copier « ${item.title} »") },
+            text = {
+                Column {
+                    uniqueFolders.filter { it != selectedFolder }.forEach { folder ->
+                        TextButton(onClick = {
+                            if (action == "move") onMoveItem(item, folder) else onCopyItem(item, folder)
+                            pendingFolderAction = null
+                            actionItem = null
+                            onSelectFolder(folder)
+                        }) { Text(folder) }
+                    }
+                    if (uniqueFolders.size <= 1) {
+                        Text(
+                            "Crée d'abord un autre dossier.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pendingFolderAction = null }) { Text("Annuler") } }
+        )
     }
 
     folderToDelete?.let { folder ->

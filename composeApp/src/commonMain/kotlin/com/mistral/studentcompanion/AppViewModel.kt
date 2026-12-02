@@ -260,6 +260,17 @@ class AppViewModel(
         _documents.value = listOf(saved) + _documents.value
     }
 
+    fun moveCourseDocument(document: CourseDocument, folder: String) = scope.launch {
+        val updated = document.copy(folder = folder)
+        put(updated)
+        _documents.value = _documents.value.map { if (it.id == updated.id) updated else it }
+    }
+
+    fun copyCourseDocument(document: CourseDocument, folder: String) = scope.launch {
+        val saved = put(document.copy(id = 0, folder = folder)) as CourseDocument
+        _documents.value = listOf(saved) + _documents.value
+    }
+
     fun deleteCourseDocument(document: CourseDocument) = scope.launch {
         remove(document)
         _documents.value = _documents.value.filter { it.id != document.id }
@@ -531,6 +542,17 @@ class AppViewModel(
             put(item.copy(folder = "Général"))
         }
         refresh()
+    }
+
+    fun moveWorkItem(item: WorkItem, folder: String) = scope.launch {
+        val updated = item.copy(folder = folder)
+        put(updated)
+        _workItems.value = _workItems.value.map { if (it.id == updated.id) updated else it }
+    }
+
+    fun copyWorkItem(item: WorkItem, folder: String) = scope.launch {
+        val saved = put(item.copy(id = 0, folder = folder)) as WorkItem
+        _workItems.value = listOf(saved) + _workItems.value
     }
 
     fun deleteWorkItem(item: WorkItem) = scope.launch {
