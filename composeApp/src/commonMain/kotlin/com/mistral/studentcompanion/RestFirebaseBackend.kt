@@ -130,14 +130,24 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
     }
 
     override suspend fun list(kind: Kind): List<Map<String, Any?>> {
-        val body = request("GET", baseUrl(kind)) ?: return emptyList()
-        val root = Json.parseToJsonElement(body).jsonObject
-        val docs = root["documents"]?.jsonArray ?: return emptyList()
-        return docs.mapNotNull { docEl ->
-            val doc = docEl.jsonObject
-            val fields = doc["fields"]?.jsonObject ?: return@mapNotNull null
-            fields.entries.associate { (k, v) -> k to firestoreToValue(v.jsonObject) }
-        }
+        val result = mutableListOf<Map<String, Any?>>()
+        var pageToken: String? = null
+        var guard = 0
+        do {
+            val url = baseUrl(kind) + "?pageSize=300" +
+                (if (pageToken != null) "&pageToken=" + URLEncoder.encode(pageToken, Charsets.UTF_8) else "")
+            val body = request("GET", url) ?: return result
+            val root = Json.parseToJsonElement(body).jsonObject
+            val docs = root["documents"]?.jsonArray ?: return result
+            docs.forEach { docEl ->
+                val doc = docEl.jsonObject
+                val fields = doc["fields"]?.jsonObject ?: return@forEach
+                result.add(fields.entries.associate { (k, v) -> k to firestoreToValue(v.jsonObject) })
+            }
+            pageToken = root["nextPageToken"]?.jsonPrimitive?.content
+            guard++
+        } while (pageToken != null && guard < 100)
+        return result
     }
 
     override suspend fun put(kind: Kind, id: Long, data: Map<String, Any?>) {

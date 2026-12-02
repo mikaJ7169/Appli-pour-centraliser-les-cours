@@ -96,7 +96,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v1.19",
+            "ALTEGO v1.20",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
