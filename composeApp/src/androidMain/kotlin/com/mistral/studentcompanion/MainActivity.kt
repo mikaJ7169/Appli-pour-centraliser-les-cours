@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
             notifier = AndroidNotifier(this),
             files = AndroidFileGateway(this),
             ocr = MlKitOcr(),
-            opener = AndroidUrlOpener(this)
+            opener = AndroidUrlOpener(this),
+            saver = AndroidFileSaver(this)
         )
 
         window.statusBarColor = android.graphics.Color.parseColor("#0A0A0A")

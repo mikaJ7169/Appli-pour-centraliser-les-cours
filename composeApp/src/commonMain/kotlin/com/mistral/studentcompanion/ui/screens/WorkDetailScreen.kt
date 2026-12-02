@@ -220,11 +220,20 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
             },
             onCopyItem = { item, folder ->
                 items.firstOrNull { it.id == item.id }?.let { viewModel.copyWorkItem(it, folder) }
+            },
+            onRenameItem = { item, name ->
+                items.firstOrNull { it.id == item.id }?.let { viewModel.renameWorkItem(it, name) }
             }
         )
     }
 
-    viewerItem?.let { item -> MediaViewer(item, onDismiss = { viewerItem = null }) }
+    viewerItem?.let { item ->
+        MediaViewer(
+            item,
+            onDismiss = { viewerItem = null },
+            onDownload = { viewModel.downloadFile(item.url, item.title.ifBlank { "fichier" }) }
+        )
+    }
     }
     itemToDelete?.let { item ->
         ConfirmDialog(

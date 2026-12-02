@@ -21,3 +21,7 @@ interface Notifier {
 interface UrlOpener {
     fun open(url: String)
 }
+
+interface FileSaver {
+    fun save(bytes: ByteArray, fileName: String): Boolean
+}

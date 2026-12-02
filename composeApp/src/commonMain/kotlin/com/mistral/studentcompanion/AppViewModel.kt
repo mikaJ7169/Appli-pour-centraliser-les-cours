@@ -27,6 +27,7 @@ import com.mistral.studentcompanion.notifications.ExamPlanner
 import com.mistral.studentcompanion.platform.FileGateway
 import com.mistral.studentcompanion.platform.Notifier
 import com.mistral.studentcompanion.platform.Ocr
+import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.CoroutineScope
 import java.io.File
@@ -42,7 +43,8 @@ class AppViewModel(
     private val notifier: Notifier,
     val files: FileGateway,
     private val ocr: Ocr,
-    private val opener: UrlOpener
+    private val opener: UrlOpener,
+    private val saver: FileSaver
 ) {
 
     var backend: Backend = createBackendFromSettings()
@@ -86,6 +88,18 @@ class AppViewModel(
 
     fun openFile(url: String) {
         if (url.isNotBlank()) opener.open(url)
+    }
+
+    fun downloadFile(url: String, fileName: String) = scope.launch {
+        if (url.isBlank()) return@launch
+        runCatching {
+            val bytes = if (url.startsWith("file:")) {
+                File(java.net.URI(url)).readBytes()
+            } else {
+                java.net.URI(url).toURL().openStream().use { it.readBytes() }
+            }
+            saver.save(bytes, fileName.ifBlank { "fichier" })
+        }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -269,6 +283,12 @@ class AppViewModel(
     fun copyCourseDocument(document: CourseDocument, folder: String) = scope.launch {
         val saved = put(document.copy(id = 0, folder = folder)) as CourseDocument
         _documents.value = listOf(saved) + _documents.value
+    }
+
+    fun renameCourseDocument(document: CourseDocument, newTitle: String) = scope.launch {
+        val updated = document.copy(title = newTitle)
+        put(updated)
+        _documents.value = _documents.value.map { if (it.id == updated.id) updated else it }
     }
 
     fun deleteCourseDocument(document: CourseDocument) = scope.launch {
@@ -553,6 +573,12 @@ class AppViewModel(
     fun copyWorkItem(item: WorkItem, folder: String) = scope.launch {
         val saved = put(item.copy(id = 0, folder = folder)) as WorkItem
         _workItems.value = listOf(saved) + _workItems.value
+    }
+
+    fun renameWorkItem(item: WorkItem, newTitle: String) = scope.launch {
+        val updated = item.copy(title = newTitle)
+        put(updated)
+        _workItems.value = _workItems.value.map { if (it.id == updated.id) updated else it }
     }
 
     fun deleteWorkItem(item: WorkItem) = scope.launch {

@@ -2,6 +2,7 @@ package com.mistral.studentcompanion
 
 import com.mistral.studentcompanion.data.Reminder
 import com.mistral.studentcompanion.platform.FileGateway
+import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.Ocr
 import com.mistral.studentcompanion.platform.UrlOpener
 import java.awt.SystemTray
@@ -113,4 +114,22 @@ class DesktopUrlOpener : UrlOpener {
             }
         }
     }
+}
+
+class DesktopFileSaver : FileSaver {
+
+    override fun save(bytes: ByteArray, fileName: String): Boolean = runCatching {
+        val dir = File(System.getProperty("user.home"), "Downloads")
+        dir.mkdirs()
+        var target = File(dir, fileName)
+        var n = 1
+        val base = fileName.substringBeforeLast('.', fileName)
+        val ext = if (fileName.contains('.')) "." + fileName.substringAfterLast('.') else ""
+        while (target.exists()) {
+            target = File(dir, "$base ($n)$ext")
+            n++
+        }
+        target.writeBytes(bytes)
+        true
+    }.getOrDefault(false)
 }

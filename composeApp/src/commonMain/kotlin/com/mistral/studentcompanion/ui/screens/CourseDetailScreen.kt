@@ -147,11 +147,20 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
             },
             onCopyItem = { item, folder ->
                 courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.copyCourseDocument(it, folder) }
+            },
+            onRenameItem = { item, name ->
+                courseDocs.firstOrNull { it.id == item.id }?.let { viewModel.renameCourseDocument(it, name) }
             }
         )
     }
 
-    viewerItem?.let { item -> MediaViewer(item, onDismiss = { viewerItem = null }) }
+    viewerItem?.let { item ->
+        MediaViewer(
+            item,
+            onDismiss = { viewerItem = null },
+            onDownload = { viewModel.downloadFile(item.url, item.title.ifBlank { "fichier" }) }
+        )
+    }
     }
     docToDelete?.let { doc ->
         ConfirmDialog(

@@ -10,6 +10,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.mistral.studentcompanion.platform.FileGateway
+import com.mistral.studentcompanion.platform.FileSaver
 import com.mistral.studentcompanion.platform.Ocr
 import com.mistral.studentcompanion.platform.UrlOpener
 import kotlinx.coroutines.Dispatchers
@@ -184,4 +185,29 @@ class AndroidUrlOpener(private val activity: ComponentActivity) : UrlOpener {
             else -> "*/*"
         }
     }
+}
+
+class AndroidFileSaver(private val activity: ComponentActivity) : FileSaver {
+
+    override fun save(bytes: ByteArray, fileName: String): Boolean = runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = activity.contentResolver.insert(
+                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+            ) ?: return@runCatching false
+            activity.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return@runCatching false
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            dir.mkdirs()
+            java.io.File(dir, fileName).writeBytes(bytes)
+        }
+        true
+    }.getOrDefault(false)
 }

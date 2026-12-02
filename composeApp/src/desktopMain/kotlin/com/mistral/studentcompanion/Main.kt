@@ -44,7 +44,8 @@ fun main() {
         notifier = DesktopNotifier(),
         files = DesktopFileGateway(),
         ocr = NoopOcr(),
-        opener = DesktopUrlOpener()
+        opener = DesktopUrlOpener(),
+        saver = DesktopFileSaver()
     )
 
     application {

@@ -2,6 +2,8 @@ package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
@@ -88,12 +92,14 @@ fun FolderBrowser(
     onOpenItem: (UiItem) -> Unit,
     onDeleteItem: (UiItem) -> Unit,
     onMoveItem: (UiItem, String) -> Unit,
-    onCopyItem: (UiItem, String) -> Unit
+    onCopyItem: (UiItem, String) -> Unit,
+    onRenameItem: (UiItem, String) -> Unit
 ) {
     var showAddFolder by remember { mutableStateOf(false) }
     var folderToDelete by remember { mutableStateOf<String?>(null) }
     var actionItem by remember { mutableStateOf<UiItem?>(null) }
     var pendingFolderAction by remember { mutableStateOf<String?>(null) }
+    var renameItem by remember { mutableStateOf<UiItem?>(null) }
     val extraFolders = remember { mutableStateListOf<String>() }
     val uniqueFolders = (listOf("Général") + folders + extraFolders).distinct()
 
@@ -151,6 +157,10 @@ fun FolderBrowser(
                         pendingFolderAction = "copy"
                     }) { Text("Copier vers un dossier…") }
                     TextButton(onClick = {
+                        renameItem = item
+                        actionItem = null
+                    }) { Text("Renommer…") }
+                    TextButton(onClick = {
                         actionItem = null
                         onDeleteItem(item)
                     }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
@@ -187,6 +197,29 @@ fun FolderBrowser(
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { pendingFolderAction = null }) { Text("Annuler") } }
+        )
+    }
+
+    renameItem?.let { item ->
+        var newName by remember(item.id) { mutableStateOf(item.title) }
+        AlertDialog(
+            onDismissRequest = { renameItem = null },
+            title = { Text("Renommer") },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("Nouveau nom") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newName.isNotBlank()) onRenameItem(item, newName.trim())
+                    renameItem = null
+                }) { Text("Enregistrer") }
+            },
+            dismissButton = { TextButton(onClick = { renameItem = null }) { Text("Annuler") } }
         )
     }
 
@@ -295,19 +328,35 @@ fun isImageUrl(url: String): Boolean {
 }
 
 @Composable
-fun MediaViewer(item: UiItem, onDismiss: () -> Unit) {
+fun MediaViewer(item: UiItem, onDismiss: () -> Unit, onDownload: (() -> Unit)? = null) {
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        scale = (scale * zoomChange).coerceIn(1f, 6f)
+        if (scale > 1f) offset += panChange else offset = Offset.Zero
+    }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Color(0xE6000000))
-            .clickable { onDismiss() },
+            .transformable(transformState)
+            .clickable { if (scale <= 1f) onDismiss() },
         contentAlignment = Alignment.Center
     ) {
         if (item.kind == "photo" || isImageUrl(item.url)) {
             RemoteImage(
                 url = item.url,
                 contentDescription = item.title,
-                modifier = Modifier.fillMaxSize().padding(8.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp)
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offset.x,
+                        translationY = offset.y
+                    )
             )
         } else if (item.text.isNotBlank()) {
             Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState())) {
@@ -322,10 +371,12 @@ fun MediaViewer(item: UiItem, onDismiss: () -> Unit) {
                 color = Color.White
             )
         }
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.align(Alignment.BottomEnd)
-        ) { Text("Fermer", color = Color.White) }
+        Row(modifier = Modifier.align(Alignment.BottomEnd)) {
+            if (onDownload != null && item.url.isNotBlank()) {
+                TextButton(onClick = onDownload) { Text("Télécharger", color = Color.White) }
+            }
+            TextButton(onClick = onDismiss) { Text("Fermer", color = Color.White) }
+        }
     }
 }
 
