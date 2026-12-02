@@ -8,7 +8,9 @@ import java.util.TimeZone
 
 data class IcsImportResult(
     val weeklySlots: List<ParsedSlot>,
-    val oneOffEvents: List<OneOffEvent>
+    val oneOffEvents: List<OneOffEvent>,
+    val parsedEvents: Int = 0,
+    val droppedEvents: Int = 0
 )
 
 data class ParsedSlot(
@@ -35,6 +37,8 @@ object IcsParser {
     fun parse(content: String): IcsImportResult {
         val weekly = mutableListOf<ParsedSlot>()
         val oneOff = mutableListOf<OneOffEvent>()
+        var parsed = 0
+        var dropped = 0
 
         val unfold = content.replace("\r\n ", "").replace("\n ", "")
         val lines = unfold.lines()
@@ -45,12 +49,14 @@ object IcsParser {
                 var end = i
                 while (end < lines.size && !lines[end].trim().startsWith("END:VEVENT", ignoreCase = true)) end++
                 val body = lines.subList(i + 1, end.coerceAtMost(lines.size))
+                val before = weekly.size + oneOff.size
                 parseEvent(body, weekly, oneOff)
+                if (weekly.size + oneOff.size > before) parsed++ else dropped++
                 i = end
             }
             i++
         }
-        return IcsImportResult(weekly, oneOff)
+        return IcsImportResult(weekly, oneOff, parsed, dropped)
     }
 
     private fun parseEvent(

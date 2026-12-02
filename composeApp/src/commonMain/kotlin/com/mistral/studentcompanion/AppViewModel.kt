@@ -411,23 +411,6 @@ class AppViewModel(
         }
         var slotCount = 0
         for (slot in result.weeklySlots) {
-            val detected = detectKeywords(slot.courseName)
-            if (detected.isExam) {
-                val courseName = detected.cleaned.ifBlank { "Évaluations" }
-                val courseId = courseIdFor(courseName)
-                val exam = Exam(
-                    courseId = courseId,
-                    title = slot.courseName,
-                    timestamp = slot.firstStart,
-                    room = slot.room
-                )
-                val saved = put(exam) as Exam
-                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
-                examCount++
-                continue
-            }
-            slotCount++
             val courseId = courseIdFor(slot.courseName)
             put(
                 ScheduleSlot(
@@ -438,6 +421,22 @@ class AppViewModel(
                     room = slot.room
                 )
             )
+            slotCount++
+            val detected = detectKeywords(slot.courseName)
+            if (detected.isExam && slot.firstStart > System.currentTimeMillis()) {
+                val courseName = detected.cleaned.ifBlank { "Évaluations" }
+                val examCourseId = courseIdFor(courseName)
+                val exam = Exam(
+                    courseId = examCourseId,
+                    title = slot.courseName,
+                    timestamp = slot.firstStart,
+                    room = slot.room
+                )
+                val saved = put(exam) as Exam
+                _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
+                ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
+                examCount++
+            }
         }
         var rdvCount = 0
         for (event in result.oneOffEvents) {
@@ -489,6 +488,9 @@ class AppViewModel(
             _importError.value = "Aucun événement trouvé dans ce fichier — vérifie que c'est un export .ics (iCalendar)."
         } else {
             _importError.value = null
+        }
+        if (result.droppedEvents > 0) {
+            _importError.value = "${result.droppedEvents} événement(s) du fichier n'ont pas pu être lus."
         }
         onDone(slotCount, result.oneOffEvents.size - examCount - rdvCount, examCount, rdvCount)
         } catch (e: Exception) {
