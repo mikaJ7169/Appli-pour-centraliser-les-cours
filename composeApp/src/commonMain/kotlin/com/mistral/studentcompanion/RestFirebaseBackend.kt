@@ -71,9 +71,27 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
         return if (response.statusCode() in 200..299) response.body() else null
     }
 
-    suspend fun testConnection(): Boolean = runCatching {
-        request("GET", baseUrl(Kind.COURSE)) != null
-    }.getOrDefault(false)
+    data class ConnectionTest(val ok: Boolean, val statusCode: Int, val message: String?)
+
+    suspend fun testConnection(): ConnectionTest = try {
+        val req = HttpRequest.newBuilder()
+            .uri(URI.create(baseUrl(Kind.COURSE) + "?pageSize=1&key=$apiKey"))
+            .header("Content-Type", "application/json")
+            .GET()
+            .build()
+        val resp = http.send(req, HttpResponse.BodyHandlers.ofString())
+        if (resp.statusCode() in 200..299) {
+            ConnectionTest(true, resp.statusCode(), null)
+        } else {
+            val msg = runCatching {
+                val root = Json.parseToJsonElement(resp.body()).jsonObject
+                root["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
+            }.getOrNull()
+            ConnectionTest(false, resp.statusCode(), msg)
+        }
+    } catch (e: Exception) {
+        ConnectionTest(false, -1, e.message)
+    }
 
     override suspend fun list(kind: Kind): List<Map<String, Any?>> {
         val body = request("GET", baseUrl(kind)) ?: return emptyList()

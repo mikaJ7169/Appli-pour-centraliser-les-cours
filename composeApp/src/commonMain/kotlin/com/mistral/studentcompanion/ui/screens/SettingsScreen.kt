@@ -96,7 +96,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v1.9.1",
+            "ALTEGO v1.9.2",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -155,11 +155,10 @@ private fun CloudDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
                         else -> {
                             connecting = true
                             error = null
-                            viewModel.connectCloud(projectId, apiKey, bucket.ifBlank { null }) { ok ->
+                            viewModel.connectCloud(projectId, apiKey, bucket.ifBlank { null }) { ok, detail ->
                                 connecting = false
                                 if (ok) onDismiss()
-                                else error = "Connexion impossible. Vérifie l'ID du projet, la clé API, " +
-                                    "et que Firestore Database est bien activé (mode test)."
+                                else error = detail ?: "Connexion impossible."
                             }
                         }
                     }

@@ -64,12 +64,18 @@ class AppViewModel(
     private val _isCloud = MutableStateFlow(backend !is LocalFileBackend)
     val isCloud: StateFlow<Boolean> = _isCloud
 
-    fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean) -> Unit) = scope.launch {
+    fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean, String?) -> Unit) = scope.launch {
         val candidate = runCatching {
             RestFirebaseBackend(projectId.trim(), apiKey.trim(), bucket?.trim()?.ifBlank { null })
-        }.getOrNull() ?: run { onResult(false); return@launch }
-        if (!candidate.testConnection()) {
-            onResult(false)
+        }.getOrNull() ?: run { onResult(false, "Configuration invalide"); return@launch }
+        val test = candidate.testConnection()
+        if (!test.ok) {
+            val hint = when (test.statusCode) {
+                401, 403 -> "Accès refusé (clé API invalide, ou Firestore verrouillé : passe les règles en mode test dans la console)"
+                404 -> "Projet introuvable : vérifie l'ID du projet, et crée la base Firestore Database dans la console"
+                else -> test.message ?: "Erreur inconnue"
+            }
+            onResult(false, "Firebase (${test.statusCode}) : $hint")
             return@launch
         }
         settings.set("cloud_projectId", projectId.trim())
@@ -78,7 +84,7 @@ class AppViewModel(
         backend = candidate
         _isCloud.value = true
         refresh()
-        onResult(true)
+        onResult(true, null)
     }
 
     fun disconnectCloud() {
