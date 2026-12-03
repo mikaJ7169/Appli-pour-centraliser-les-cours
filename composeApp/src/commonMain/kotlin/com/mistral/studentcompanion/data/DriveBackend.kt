@@ -1,9 +1,7 @@
 package com.mistral.studentcompanion.data
 
 import com.mistral.studentcompanion.AppSettings
-import java.net.HttpURLConnection
-import java.net.ProtocolException
-import java.net.URI
+import com.mistral.studentcompanion.Net
 import java.net.URLEncoder
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
@@ -44,40 +42,30 @@ object DriveAuth {
         val body = params.entries.joinToString("&") {
             URLEncoder.encode(it.key, Charsets.UTF_8) + "=" + URLEncoder.encode(it.value, Charsets.UTF_8)
         }
-        val conn = try {
-            URI(url).toURL().openConnection() as HttpURLConnection
-        } catch (e: Exception) {
-            OAuthCodes.lastError = "Erreur réseau : " + (e.message ?: e::class.simpleName)
-            return null
-        }
         return try {
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.use { it.readBytes().decodeToString() }
-            if (text == null) {
-                OAuthCodes.lastError = "Réponse vide de Google (HTTP $code)"
-                return null
+            val request = okhttp3.Request.Builder()
+                .url(url)
+                .post(body.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
+                .build()
+            Net.client.newCall(request).execute().use { response ->
+                val text = response.body?.string()
+                if (text == null) {
+                    OAuthCodes.lastError = "Réponse vide de Google (HTTP ${response.code})"
+                    return null
+                }
+                if (!response.isSuccessful) {
+                    OAuthCodes.lastError = runCatching {
+                        val root = Json.parseToJsonElement(text).jsonObject
+                        root["error_description"]?.jsonPrimitive?.content
+                            ?: root["error"]?.jsonPrimitive?.content
+                    }.getOrNull() ?: "Erreur HTTP ${response.code}"
+                    return null
+                }
+                Json.parseToJsonElement(text).jsonObject
             }
-            if (code !in 200..299) {
-                OAuthCodes.lastError = runCatching {
-                    val root = Json.parseToJsonElement(text).jsonObject
-                    root["error_description"]?.jsonPrimitive?.content
-                        ?: root["error"]?.jsonPrimitive?.content
-                }.getOrNull() ?: "Erreur HTTP $code"
-                return null
-            }
-            Json.parseToJsonElement(text).jsonObject
         } catch (e: Exception) {
             OAuthCodes.lastError = "Erreur réseau : " + (e.message ?: e::class.simpleName)
             null
-        } finally {
-            conn.disconnect()
         }
     }
 
@@ -157,35 +145,29 @@ class DriveBackend(
         contentType: String = "application/json",
         retry: Boolean = true
     ): Pair<Int, String> {
-        val conn = URI(url).toURL().openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = 15000
-            conn.readTimeout = 30000
-            conn.doOutput = body != null
-            try {
-                conn.requestMethod = method
-            } catch (e: ProtocolException) {
-                try {
-                    val field = HttpURLConnection::class.java.getDeclaredField("method")
-                    field.isAccessible = true
-                    field.set(conn, method)
-                } catch (e2: Exception) {
-                    throw e
+        return try {
+            val requestBody = if (body != null) {
+                body.toRequestBody(contentType.toMediaType())
+            } else if (method == "POST" || method == "PATCH" || method == "PUT") {
+                ByteArray(0).toRequestBody(contentType.toMediaType())
+            } else {
+                null
+            }
+            val request = okhttp3.Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer ${accessToken()}")
+                .method(method, requestBody)
+                .build()
+            Net.client.newCall(request).execute().use { response ->
+                val text = response.body?.string() ?: ""
+                if (response.code == 401 && retry) {
+                    settings.set("drive_accessToken", null)
+                    return request(method, url, body, contentType, retry = false)
                 }
+                response.code to text
             }
-            conn.setRequestProperty("Authorization", "Bearer ${accessToken()}")
-            conn.setRequestProperty("Content-Type", contentType)
-            if (body != null) conn.outputStream.use { it.write(body) }
-            val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.use { it.readBytes().decodeToString() } ?: ""
-            if (code == 401 && retry) {
-                settings.set("drive_accessToken", null)
-                return request(method, url, body, contentType, retry = false)
-            }
-            return code to text
-        } finally {
-            conn.disconnect()
+        } catch (e: Exception) {
+            -1 to (e.message ?: e::class.simpleName ?: "Erreur réseau")
         }
     }
 
