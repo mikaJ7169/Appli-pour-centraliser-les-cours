@@ -44,15 +44,26 @@ object DriveAuth {
         val body = params.entries.joinToString("&") {
             URLEncoder.encode(it.key, Charsets.UTF_8) + "=" + URLEncoder.encode(it.value, Charsets.UTF_8)
         }
-        val conn = URI(url).toURL().openConnection() as HttpURLConnection
+        val conn = try {
+            URI(url).toURL().openConnection() as HttpURLConnection
+        } catch (e: Exception) {
+            OAuthCodes.lastError = "Erreur réseau : " + (e.message ?: e::class.simpleName)
+            return null
+        }
         return try {
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
             conn.requestMethod = "POST"
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
             conn.outputStream.use { it.write(body.toByteArray()) }
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.use { it.readBytes().decodeToString() } ?: return null
+                ?.use { it.readBytes().decodeToString() }
+            if (text == null) {
+                OAuthCodes.lastError = "Réponse vide de Google (HTTP $code)"
+                return null
+            }
             if (code !in 200..299) {
                 OAuthCodes.lastError = runCatching {
                     val root = Json.parseToJsonElement(text).jsonObject
@@ -62,6 +73,9 @@ object DriveAuth {
                 return null
             }
             Json.parseToJsonElement(text).jsonObject
+        } catch (e: Exception) {
+            OAuthCodes.lastError = "Erreur réseau : " + (e.message ?: e::class.simpleName)
+            null
         } finally {
             conn.disconnect()
         }
