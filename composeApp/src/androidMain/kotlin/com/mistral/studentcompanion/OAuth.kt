@@ -22,24 +22,30 @@ class AndroidOAuthListener : OAuthListener {
 
     override fun start(): String {
         stop()
-        server = ServerSocket(8357, 1, java.net.InetAddress.getLoopbackAddress())
+        server = ServerSocket(8357, 5, java.net.InetAddress.getLoopbackAddress())
         thread = Thread {
             runCatching {
-                server?.accept()?.use { socket ->
-                    val request = socket.getInputStream().bufferedReader().readLine() ?: return@use
-                    val code = java.net.URLDecoder.decode(
-                        request.substringAfter("code=", "").substringBefore('&'),
-                        Charsets.UTF_8
-                    )
-                    if (code.isNotBlank()) OAuthCodes.pending = code
-                    socket.getOutputStream().use { out ->
-                        val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."
-                        out.write(
-                            ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                                "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
-                                .toByteArray()
+                while (OAuthCodes.pending == null) {
+                    val socket = server?.accept() ?: break
+                    socket.use {
+                        it.soTimeout = 5000
+                        val line = runCatching {
+                            it.getInputStream().bufferedReader().readLine()
+                        }.getOrNull() ?: continue
+                        val code = java.net.URLDecoder.decode(
+                            line.substringAfter("code=", "").substringBefore('&'),
+                            Charsets.UTF_8
                         )
-                        out.flush()
+                        if (code.isNotBlank() && !code.contains(" ")) OAuthCodes.pending = code
+                        val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."
+                        runCatching {
+                            it.getOutputStream().write(
+                                ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                                    "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
+                                    .toByteArray()
+                            )
+                            it.getOutputStream().flush()
+                        }
                     }
                 }
             }
