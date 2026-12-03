@@ -35,30 +35,42 @@ object DoHDns : Dns {
         }
     }
 
+    // Résolveurs DoH joignables directement par IP littérale : aucune résolution
+    // DNS n'est nécessaire pour les contacter, ce qui contourne un DNS filtré.
+    private val dohResolvers = listOf(
+        "https://1.1.1.1/dns-query",
+        "https://1.0.0.1/dns-query",
+        "https://8.8.8.8/resolve",
+        "https://9.9.9.9:5053/dns-query"
+    )
+
     private fun dohLookup(hostname: String): List<InetAddress> {
-        // Client SANS DoHDns pour éviter la récursion ; 1.1.1.1 est une IP littérale,
-        // aucune résolution DNS n'est nécessaire pour le joindre.
-        return runCatching {
-            val plain = OkHttpClient.Builder()
-                .connectTimeout(5, TimeUnit.SECONDS)
-                .readTimeout(5, TimeUnit.SECONDS)
-                .build()
-            val url = "https://1.1.1.1/dns-query?name=" +
-                java.net.URLEncoder.encode(hostname, Charsets.UTF_8) + "&type=A"
-            val request = okhttp3.Request.Builder()
-                .url(url)
-                .header("Accept", "application/dns-json")
-                .build()
-            plain.newCall(request).execute().use { response ->
-                val body = response.body?.string() ?: return emptyList()
-                val answers = Json.parseToJsonElement(body).jsonObject["Answer"]?.jsonArray
-                    ?: return emptyList()
-                answers.mapNotNull { el ->
-                    val ip = el.jsonObject["data"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                    runCatching { InetAddress.getByName(ip) }.getOrNull()
+        for (resolver in dohResolvers) {
+            val ips = runCatching {
+                val plain = OkHttpClient.Builder()
+                    .connectTimeout(5, TimeUnit.SECONDS)
+                    .readTimeout(5, TimeUnit.SECONDS)
+                    .build()
+                val url = resolver + "?name=" +
+                    java.net.URLEncoder.encode(hostname, Charsets.UTF_8) + "&type=A"
+                val request = okhttp3.Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/dns-json")
+                    .build()
+                plain.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@runCatching emptyList()
+                    val body = response.body?.string() ?: return@runCatching emptyList()
+                    val answers = Json.parseToJsonElement(body).jsonObject["Answer"]?.jsonArray
+                        ?: return@runCatching emptyList()
+                    answers.mapNotNull { el ->
+                        val ip = el.jsonObject["data"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                        runCatching { InetAddress.getByName(ip) }.getOrNull()
+                    }
                 }
-            }
-        }.getOrDefault(emptyList())
+            }.getOrDefault(emptyList())
+            if (ips.isNotEmpty()) return ips
+        }
+        return emptyList()
     }
 }
 
