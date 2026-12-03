@@ -2,6 +2,8 @@ package com.mistral.studentcompanion.data
 
 import com.mistral.studentcompanion.AppSettings
 import com.mistral.studentcompanion.Net
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
