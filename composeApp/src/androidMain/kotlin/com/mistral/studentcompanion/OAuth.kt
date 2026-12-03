@@ -27,26 +27,27 @@ class AndroidOAuthListener : OAuthListener {
             runCatching {
                 while (OAuthCodes.pending == null) {
                     val socket = server?.accept() ?: break
-                    socket.use {
-                        it.soTimeout = 5000
-                        val line = runCatching {
-                            it.getInputStream().bufferedReader().readLine()
-                        }.getOrNull() ?: continue
+                    socket.soTimeout = 5000
+                    val line = runCatching {
+                        socket.getInputStream().bufferedReader().readLine()
+                    }.getOrNull()
+                    if (line != null) {
                         val code = java.net.URLDecoder.decode(
                             line.substringAfter("code=", "").substringBefore('&'),
                             Charsets.UTF_8
                         )
                         if (code.isNotBlank() && !code.contains(" ")) OAuthCodes.pending = code
-                        val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."
-                        runCatching {
-                            it.getOutputStream().write(
-                                ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                                    "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
-                                    .toByteArray()
-                            )
-                            it.getOutputStream().flush()
-                        }
                     }
+                    val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."
+                    runCatching {
+                        socket.getOutputStream().write(
+                            ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                                "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
+                                .toByteArray()
+                        )
+                        socket.getOutputStream().flush()
+                    }
+                    runCatching { socket.close() }
                 }
             }
         }.also { it.isDaemon = true; it.start() }
