@@ -171,7 +171,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v2.0",
+            "ALTEGO v2.0.1",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -199,8 +199,9 @@ private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Crée un ID client OAuth (Application de bureau ou Android) dans Google Cloud Console " +
-                        "avec l'API Google Drive activée, puis colle les deux valeurs ici. " +
+                    "Dans Google Cloud Console (API Google Drive activée), crée un identifiant OAuth de type " +
+                        "\"Application de bureau\" — le même fonctionne sur ton téléphone et ton PC. " +
+                        "Colle ici l'ID client et le code secret. " +
                         "Ton navigateur s'ouvrira pour autoriser l'accès à ton Drive.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
