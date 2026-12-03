@@ -21,6 +21,9 @@ import kotlinx.serialization.json.put
 object OAuthCodes {
     @Volatile
     var pending: String? = null
+
+    @Volatile
+    var lastError: String? = null
 }
 
 data class DriveToken(val accessToken: String, val refreshToken: String?, val expiresInSeconds: Long)
@@ -50,7 +53,14 @@ object DriveAuth {
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
                 ?.use { it.readBytes().decodeToString() } ?: return null
-            if (code !in 200..299) return null
+            if (code !in 200..299) {
+                OAuthCodes.lastError = runCatching {
+                    val root = Json.parseToJsonElement(text).jsonObject
+                    root["error_description"]?.jsonPrimitive?.content
+                        ?: root["error"]?.jsonPrimitive?.content
+                }.getOrNull() ?: "Erreur HTTP $code"
+                return null
+            }
             Json.parseToJsonElement(text).jsonObject
         } finally {
             conn.disconnect()

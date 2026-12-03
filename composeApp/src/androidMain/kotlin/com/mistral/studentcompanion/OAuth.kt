@@ -27,7 +27,10 @@ class AndroidOAuthListener : OAuthListener {
             runCatching {
                 server?.accept()?.use { socket ->
                     val request = socket.getInputStream().bufferedReader().readLine() ?: return@use
-                    val code = request.substringAfter("code=", "").substringBefore('&')
+                    val code = java.net.URLDecoder.decode(
+                        request.substringAfter("code=", "").substringBefore('&'),
+                        Charsets.UTF_8
+                    )
                     if (code.isNotBlank()) OAuthCodes.pending = code
                     socket.getOutputStream().use { out ->
                         val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."

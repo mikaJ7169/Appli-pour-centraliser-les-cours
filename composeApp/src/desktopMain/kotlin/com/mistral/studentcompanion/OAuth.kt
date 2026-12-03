@@ -21,7 +21,10 @@ class DesktopOAuthListener : OAuthListener {
         val s = HttpServer.create(InetSocketAddress(8357), 0)
         server = s
         s.createContext("/callback") { exchange ->
-            val code = exchange.requestURI.toString().substringAfter("code=", "").substringBefore('&')
+            val code = java.net.URLDecoder.decode(
+                exchange.requestURI.toString().substringAfter("code=", "").substringBefore('&'),
+                Charsets.UTF_8
+            )
             if (code.isNotBlank()) OAuthCodes.pending = code
             val response = "Connexion Google reussie. Vous pouvez fermer cette fenetre et revenir dans ALTEGO."
             exchange.sendResponseHeaders(200, response.toByteArray().size.toLong())

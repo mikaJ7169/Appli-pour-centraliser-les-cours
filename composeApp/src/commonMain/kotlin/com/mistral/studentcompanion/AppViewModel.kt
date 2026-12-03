@@ -140,7 +140,9 @@ class AppViewModel(
             DriveAuth.exchange(clientId.trim(), clientSecret.trim(), code, redirectUri)
         }.getOrNull()
         if (token == null) {
-            onResult(false, "Google a refusé la connexion — vérifie l'ID client et le secret.")
+            val detail = com.mistral.studentcompanion.data.OAuthCodes.lastError
+            onResult(false, "Google a refusé la connexion : " +
+                (detail ?: "vérifie l'ID client et le secret."))
             return@launch
         }
         settings.set("drive_clientId", clientId.trim())
