@@ -220,5 +220,5 @@ class RestFirebaseBackend(private val projectId: String, private val apiKey: Str
     }
 
     private val counter = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
-    override suspend fun nextId(): Long = counter.incrementAndGet()
+    override fun nextId(): Long = counter.incrementAndGet()
 }

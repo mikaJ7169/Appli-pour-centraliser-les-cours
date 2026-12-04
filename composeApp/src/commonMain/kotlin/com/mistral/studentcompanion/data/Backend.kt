@@ -18,7 +18,7 @@ interface Backend {
         return true
     }
 
-    suspend fun nextId(): Long = System.currentTimeMillis() + nextIdOffset.incrementAndGet()
+    fun nextId(): Long = System.currentTimeMillis() + nextIdOffset.incrementAndGet()
 }
 
 private val nextIdOffset = java.util.concurrent.atomic.AtomicLong(1)

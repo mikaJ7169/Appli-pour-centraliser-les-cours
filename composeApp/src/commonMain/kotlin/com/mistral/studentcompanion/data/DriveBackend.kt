@@ -369,5 +369,5 @@ class DriveBackend(
         }
     }
 
-    override suspend fun nextId(): Long = counter.incrementAndGet()
+    override fun nextId(): Long = counter.incrementAndGet()
 }
