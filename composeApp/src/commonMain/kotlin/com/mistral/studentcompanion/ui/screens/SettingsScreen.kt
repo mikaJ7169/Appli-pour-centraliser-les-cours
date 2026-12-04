@@ -1,6 +1,8 @@
 package com.mistral.studentcompanion.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -47,6 +49,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
     var showCloudDialog by remember { mutableStateOf(false) }
     var showDriveDialog by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var showCrashLog by remember { mutableStateOf(false) }
+    val crashLog by viewModel.crashLog.collectAsState()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
@@ -170,8 +174,25 @@ fun SettingsScreen(viewModel: AppViewModel) {
         }
 
         Spacer(Modifier.height(28.dp))
+
+        Text("Diagnostic", style = MaterialTheme.typography.titleMedium)
         Text(
-            "ALTEGO v2.0.7",
+            "En cas de plantage, le rapport technique est enregistré : il sert à corriger le bug.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row {
+            TextButton(onClick = { viewModel.loadCrashLog(); showCrashLog = true }) {
+                Text(if (crashLog == null) "Voir le rapport de plantage" else "Rapport de plantage")
+            }
+            if (crashLog != null) {
+                TextButton(onClick = { viewModel.clearCrashLog() }) { Text("Effacer") }
+            }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        Text(
+            "ALTEGO v2.0.8",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -183,6 +204,21 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
     if (showDriveDialog) {
         DriveDialog(viewModel, onDismiss = { showDriveDialog = false })
+    }
+
+    if (showCrashLog) {
+        AlertDialog(
+            onDismissRequest = { showCrashLog = false },
+            title = { Text("Rapport de plantage") },
+            text = {
+                Text(
+                    crashLog ?: "Aucun plantage enregistré.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
+            confirmButton = { TextButton(onClick = { showCrashLog = false }) { Text("Fermer") } }
+        )
     }
 }
 

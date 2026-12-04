@@ -248,6 +248,21 @@ class AppViewModel(
         settings.set("theme", name)
     }
 
+    private val _crashLog = MutableStateFlow<String?>(null)
+    val crashLog: StateFlow<String?> = _crashLog
+
+    fun loadCrashLog() {
+        _crashLog.value = runCatching {
+            val file = File(dataDir, "crash.txt")
+            if (file.exists()) file.readText() else null
+        }.getOrNull()
+    }
+
+    fun clearCrashLog() {
+        runCatching { File(dataDir, "crash.txt").delete() }
+        _crashLog.value = null
+    }
+
     fun openFile(url: String) {
         if (url.isNotBlank()) opener.open(url)
     }
@@ -313,15 +328,26 @@ class AppViewModel(
     fun workItemsFor(periodId: Long) = _workItems
 
     fun refresh() = scope.launch {
-        _courses.value = backend.list(com.mistral.studentcompanion.data.Kind.COURSE).map { courseFromMap(it) }
-        _documents.value = backend.list(com.mistral.studentcompanion.data.Kind.DOCUMENT).map { documentFromMap(it) }
-        _schedule.value = backend.list(com.mistral.studentcompanion.data.Kind.SLOT).map { slotFromMap(it) }
-        _oneOffEvents.value = backend.list(com.mistral.studentcompanion.data.Kind.EVENT).map { eventFromMap(it) }
-        _exams.value = backend.list(com.mistral.studentcompanion.data.Kind.EXAM).map { examFromMap(it) }
-        _reminders.value = backend.list(com.mistral.studentcompanion.data.Kind.REMINDER).map { reminderFromMap(it) }
-        _workPeriods.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_PERIOD).map { periodFromMap(it) }
-        _workItems.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_ITEM).map { workItemFromMap(it) }
-        _workTasks.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_TASK).map { taskFromMap(it) }
+        // distinctBy : des identifiants dupliqués dans le stockage (données héritées)
+        // font planter les listes Compose (clé déjà utilisée) au défilement ou à la suppression.
+        _courses.value = backend.list(com.mistral.studentcompanion.data.Kind.COURSE)
+            .map { courseFromMap(it) }.distinctBy { it.id }
+        _documents.value = backend.list(com.mistral.studentcompanion.data.Kind.DOCUMENT)
+            .map { documentFromMap(it) }.distinctBy { it.id }
+        _schedule.value = backend.list(com.mistral.studentcompanion.data.Kind.SLOT)
+            .map { slotFromMap(it) }.distinctBy { it.id }
+        _oneOffEvents.value = backend.list(com.mistral.studentcompanion.data.Kind.EVENT)
+            .map { eventFromMap(it) }.distinctBy { it.id }
+        _exams.value = backend.list(com.mistral.studentcompanion.data.Kind.EXAM)
+            .map { examFromMap(it) }.distinctBy { it.id }
+        _reminders.value = backend.list(com.mistral.studentcompanion.data.Kind.REMINDER)
+            .map { reminderFromMap(it) }.distinctBy { it.id }
+        _workPeriods.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_PERIOD)
+            .map { periodFromMap(it) }.distinctBy { it.id }
+        _workItems.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_ITEM)
+            .map { workItemFromMap(it) }.distinctBy { it.id }
+        _workTasks.value = backend.list(com.mistral.studentcompanion.data.Kind.WORK_TASK)
+            .map { taskFromMap(it) }.distinctBy { it.id }
         notifier.rescheduleAll(_reminders.value.filter { it.timestamp > System.currentTimeMillis() })
     }
 

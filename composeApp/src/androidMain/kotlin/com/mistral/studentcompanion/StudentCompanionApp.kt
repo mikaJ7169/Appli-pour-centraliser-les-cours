@@ -11,12 +11,9 @@ class StudentCompanionApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
-                val dir = getExternalFilesDir(null)
-                if (dir != null) {
-                    File(dir, "crash.txt").appendText(
-                        "\n==== ${Date()}\n${throwable.stackTraceToString()}\n"
-                    )
-                }
+                File(filesDir, "crash.txt").appendText(
+                    "\n==== ${Date()}\n${throwable.stackTraceToString()}\n"
+                )
             }
             previous?.uncaughtException(thread, throwable)
         }
