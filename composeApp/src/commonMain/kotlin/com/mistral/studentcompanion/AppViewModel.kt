@@ -1,5 +1,6 @@
 package com.mistral.studentcompanion
 
+import com.mistral.studentcompanion.Net
 import com.mistral.studentcompanion.data.Backend
 import com.mistral.studentcompanion.data.DriveBackend
 import com.mistral.studentcompanion.data.DriveAuth
@@ -251,18 +252,27 @@ class AppViewModel(
         if (url.isNotBlank()) opener.open(url)
     }
 
+    private fun fetchBytes(url: String): ByteArray = if (url.startsWith("file:")) {
+        File(java.net.URI(url)).readBytes()
+    } else {
+        val request = okhttp3.Request.Builder().url(url).build()
+        Net.client.newCall(request).execute().use { response ->
+            val bytes = response.body?.bytes() ?: ByteArray(0)
+            if (!response.isSuccessful) error("Téléchargement impossible (HTTP ${response.code})")
+            bytes
+        }
+    }
+
     fun downloadFile(url: String, fileName: String) = scope.launch {
         if (url.isBlank()) return@launch
         runCatching {
-            val bytes = if (url.startsWith("file:")) {
-                File(java.net.URI(url)).readBytes()
-            } else {
-                java.net.URI(url).toURL().openStream().use { it.readBytes() }
-            }
-            saver.save(bytes, fileName.ifBlank { "fichier" })
+            saver.save(fetchBytes(url), fileName.ifBlank { "fichier" })
         }
     }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> e.printStackTrace() }
+    )
 
     private val _courses = MutableStateFlow<List<Course>>(emptyList())
     val courses: StateFlow<List<Course>> = _courses
@@ -355,8 +365,14 @@ class AppViewModel(
     }
 
     fun deleteCourse(course: Course) = scope.launch {
-        remove(course)
+        runCatching { remove(course) }
+        runCatching {
+            _documents.value.filter { it.courseId == course.id }.forEach { remove(it) }
+            _schedule.value.filter { it.courseId == course.id }.forEach { remove(it) }
+        }
         _courses.value = _courses.value.filter { it.id != course.id }
+        _documents.value = _documents.value.filter { it.courseId != course.id }
+        _schedule.value = _schedule.value.filter { it.courseId != course.id }
     }
 
     fun scanCourse(course: Course, folder: String, bytes: ByteArray?) = scope.launch {
@@ -576,20 +592,28 @@ class AppViewModel(
             shortCourseName(cleanCourseName(it.name)) to it.id
         }.toMutableMap()
         var examCount = 0
-        suspend fun courseIdFor(name: String): Long {
+        // Import 100 % par lots : on prépare tout en mémoire, puis on écrit chaque
+        // collection en une seule requête (rapide même sur Google Drive).
+        val newCourses = mutableListOf<Course>()
+        fun courseIdFor(name: String): Long {
             val key = shortCourseName(cleanCourseName(name)).ifBlank { name }
             return byName.getOrPut(key) {
-                val saved = put(Course(name = key)) as Course
-                _courses.value = listOf(saved) + _courses.value
-                saved.id
+                val id = runCatching { backend.nextId() }.getOrDefault(System.currentTimeMillis() + newCourses.size)
+                val course = Course(id = id, name = key)
+                newCourses.add(course)
+                id
             }
         }
+        fun nextIdSafe(offset: Int): Long =
+            runCatching { backend.nextId() }.getOrDefault(System.currentTimeMillis() + offset)
         var slotCount = 0
         val slotEntities = mutableListOf<ScheduleSlot>()
+        val examEntities = mutableListOf<Exam>()
+        val reminderEntities = mutableListOf<Reminder>()
+        val eventEntities = mutableListOf<OneOffEvent>()
         for (slot in result.weeklySlots) {
             val courseId = courseIdFor(slot.courseName)
-            val slotId = runCatching { backend.nextId() }
-                .getOrDefault(System.currentTimeMillis() + slotEntities.size)
+            val slotId = nextIdSafe(slotEntities.size)
             slotEntities.add(
                 ScheduleSlot(
                     id = slotId,
@@ -607,26 +631,19 @@ class AppViewModel(
                 val courseName = detected.cleaned.ifBlank { "Évaluations" }
                 val examCourseId = courseIdFor(courseName)
                 val exam = Exam(
+                    id = nextIdSafe(examEntities.size),
                     courseId = examCourseId,
                     title = slot.courseName,
                     timestamp = slot.firstStart,
                     room = slot.room
                 )
-                val saved = runCatching { put(exam) as Exam }.getOrNull()
-                if (saved != null) {
-                    _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                    ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
-                } else writeFailures++
+                examEntities.add(exam)
+                ExamPlanner.revisionRemindersFor(exam, courseName).forEach { base ->
+                    reminderEntities.add(base.copy(id = nextIdSafe(reminderEntities.size + 1000)))
+                }
                 examCount++
             }
         }
-        val slotsOk = runCatching {
-            backend.putBatch(
-                com.mistral.studentcompanion.data.Kind.SLOT,
-                slotEntities.map { com.mistral.studentcompanion.data.entityToMap(it) }
-            )
-        }.getOrDefault(false)
-        if (!slotsOk) writeFailures += slotEntities.size
         var rdvCount = 0
         for (event in result.oneOffEvents) {
             val detected = detectKeywords(event.title)
@@ -635,24 +652,25 @@ class AppViewModel(
                     val courseName = detected.cleaned.ifBlank { "Évaluations" }
                     val courseId = courseIdFor(courseName)
                     val exam = Exam(
+                        id = nextIdSafe(examEntities.size + 500),
                         courseId = courseId,
                         title = event.title,
                         timestamp = event.timestamp,
                         room = event.room
                     )
-                    val saved = runCatching { put(exam) as Exam }.getOrNull()
-                    if (saved != null) {
-                        _exams.value = (_exams.value + saved).sortedBy { it.timestamp }
-                        ExamPlanner.revisionRemindersFor(saved, courseName).forEach { addReminderInternal(it) }
-                    } else writeFailures++
+                    examEntities.add(exam)
+                    ExamPlanner.revisionRemindersFor(exam, courseName).forEach { base ->
+                        reminderEntities.add(base.copy(id = nextIdSafe(reminderEntities.size + 2000)))
+                    }
                     bumpImport()
                     examCount++
                 }
                 detected.isRdv -> {
-                    if (runCatching { put(event) }.isFailure) writeFailures++
+                    eventEntities.add(event.copy(id = nextIdSafe(eventEntities.size + 100)))
                     bumpImport()
-                    addReminderInternal(
+                    reminderEntities.add(
                         Reminder(
+                            id = nextIdSafe(reminderEntities.size + 3000),
                             title = "RDV : ${detected.cleaned.ifBlank { event.title }}",
                             message = "Rendez-vous le ${formatTimestamp(event.timestamp)}" +
                                 if (event.room.isNotBlank()) " (${event.room})" else "",
@@ -663,10 +681,11 @@ class AppViewModel(
                     rdvCount++
                 }
                 detected.isVisio -> {
-                    if (runCatching { put(event) }.isFailure) writeFailures++
+                    eventEntities.add(event.copy(id = nextIdSafe(eventEntities.size + 200)))
                     bumpImport()
-                    addReminderInternal(
+                    reminderEntities.add(
                         Reminder(
+                            id = nextIdSafe(reminderEntities.size + 4000),
                             title = "Visio : ${detected.cleaned.ifBlank { event.title }}",
                             message = "Visioconférence à ${formatTimestamp(event.timestamp)}" +
                                 if (event.room.isNotBlank()) " (${event.room})" else "",
@@ -675,11 +694,29 @@ class AppViewModel(
                     )
                 }
                 else -> {
-                    if (runCatching { put(event) }.isFailure) writeFailures++
+                    eventEntities.add(event.copy(id = nextIdSafe(eventEntities.size + 300)))
                     bumpImport()
                 }
             }
         }
+        val kindsToBatch = listOf(
+            com.mistral.studentcompanion.data.Kind.COURSE to newCourses,
+            com.mistral.studentcompanion.data.Kind.SLOT to slotEntities,
+            com.mistral.studentcompanion.data.Kind.EXAM to examEntities,
+            com.mistral.studentcompanion.data.Kind.EVENT to eventEntities,
+            com.mistral.studentcompanion.data.Kind.REMINDER to reminderEntities
+        )
+        for ((kind, entities) in kindsToBatch) {
+            if (entities.isEmpty()) continue
+            val ok = runCatching {
+                backend.putBatch(kind, entities.map { com.mistral.studentcompanion.data.entityToMap(it) })
+            }.getOrDefault(false)
+            if (!ok) writeFailures += entities.size
+        }
+        if (newCourses.isNotEmpty()) {
+            _courses.value = newCourses + _courses.value
+        }
+        reminderEntities.forEach { notifier.schedule(it) }
         _edtProgress.value = null
         refresh()
         val total = result.weeklySlots.size + result.oneOffEvents.size

@@ -37,11 +37,15 @@ fun minutesOfDay(timestamp: Long): Int {
 
 fun shortCourseName(name: String): String {
     val tokens = cleanCourseTokens(name)
-    val code = tokens.firstOrNull { Regex("^[A-Za-z]{2,5}$").matches(it) }
+    val code = tokens.firstOrNull {
+        Regex("^[A-Za-z]{2,5}$").matches(it) &&
+            it.lowercase() !in courseTypes &&
+            it.lowercase() !in genericTokens
+    }
     return when {
         code != null -> code.uppercase()
         tokens.isNotEmpty() -> tokens.first().uppercase()
-        else -> name
+        else -> cleanCourseName(name)
     }
 }
 
@@ -54,7 +58,14 @@ fun cleanCourseName(name: String): String =
     cleanCourseTokens(name).joinToString(" ").ifBlank { name }
 
 private val courseTypes = setOf("cm", "tp", "td", "tdm", "amphi")
-private val noiseTokens = setOf("alt", "altn", "alternant", "ie", "ie1", "ie2", "ie3", "ds", "cc")
+private val noiseTokens = setOf(
+    "alt", "altn", "alternant", "ie", "ie1", "ie2", "ie3", "ds", "cc",
+    "du", "de", "la", "le", "les", "des", "et", "en", "a", "au", "aux"
+)
+private val genericTokens = setOf(
+    "presentation", "projet", "cours", "intro", "introduction", "soutenance",
+    "rendu", "accueil", "reunion", "module", "bilan", "suivi", "tutorat"
+)
 
 fun displayCourseLabel(name: String): String {
     val tokens = cleanCourseTokens(name)
@@ -63,14 +74,15 @@ fun displayCourseLabel(name: String): String {
         Regex("^[A-Za-z]{2,5}$").matches(it) && it.lowercase() !in courseTypes
     }?.uppercase()
     val subject = tokens.firstOrNull {
-        it.lowercase() !in courseTypes
+        it.lowercase() !in courseTypes && it.lowercase() !in genericTokens
     }?.uppercase()
     val label = when {
         type != null && code != null -> "$type $code"
         type != null && subject != null -> "$type $subject"
+        type != null && tokens.isNotEmpty() -> "$type " + cleanCourseName(name).uppercase()
         code != null -> code
         subject != null -> subject
-        tokens.isNotEmpty() -> tokens.first().uppercase()
+        tokens.isNotEmpty() -> cleanCourseName(name).uppercase()
         else -> name
     }
     return label.trim()
