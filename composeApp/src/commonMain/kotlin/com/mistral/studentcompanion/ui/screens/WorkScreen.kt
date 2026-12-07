@@ -73,7 +73,8 @@ fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
                         period = period,
                         itemCount = workItems.count { it.periodId == period.id },
                         onOpen = { onOpenPeriod(period.id) },
-                        onDelete = { periodToDelete = period }
+                        onDelete = { periodToDelete = period },
+                        modifier = Modifier.animateItemPlacement()
                     )
                 }
             }
@@ -105,13 +106,14 @@ private fun PeriodCard(
     period: WorkPeriod,
     itemCount: Int,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val surface = MaterialTheme.colorScheme.surface
     val cardShape = RoundedCornerShape(20.dp)
 
     Card(
-        modifier = Modifier.fillMaxWidth().fadeIn(),
+        modifier = modifier.fillMaxWidth().fadeIn(),
         shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = surface),
         onClick = onOpen

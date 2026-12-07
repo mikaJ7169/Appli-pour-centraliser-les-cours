@@ -96,6 +96,7 @@ fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
                         course = course,
                         selected = course.id in selectedCourseIds,
                         selectionMode = selectedCourseIds.isNotEmpty(),
+                        modifier = Modifier.animateItemPlacement(),
                         onToggleSelect = {
                             if (course.id in selectedCourseIds) selectedCourseIds.remove(course.id)
                             else selectedCourseIds.add(course.id)
@@ -214,10 +215,11 @@ private fun CourseCard(
     selectionMode: Boolean,
     onToggleSelect: () -> Unit,
     onLongPress: () -> Unit,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     androidx.compose.material3.Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .fadeIn()
             .combinedClickable(

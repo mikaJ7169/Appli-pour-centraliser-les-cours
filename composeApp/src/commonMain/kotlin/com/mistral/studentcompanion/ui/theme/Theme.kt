@@ -21,17 +21,28 @@ private val DarkSurfaceVariant = Color(0xFF1D1D1D)
 private val DarkSurface = Color(0xFF151515)
 private val DarkBackground = Color(0xFF0A0A0A)
 
-private fun scheme(accent: Color): ColorScheme = darkColorScheme(
+private fun blend(base: Color, tint: Color, ratio: Float): Color = Color(
+    red = base.red * (1 - ratio) + tint.red * ratio,
+    green = base.green * (1 - ratio) + tint.green * ratio,
+    blue = base.blue * (1 - ratio) + tint.blue * ratio,
+    alpha = 1f
+)
+
+private fun scheme(accent: Color, tint: Color = Color(0xFF000000)): ColorScheme = darkColorScheme(
     primary = accent,
     onPrimary = Color(0xFF0A0A0A),
+    primaryContainer = blend(DarkSurfaceVariant, accent, 0.30f),
+    onPrimaryContainer = accent,
     secondary = White,
     onSecondary = Color(0xFF0A0A0A),
+    secondaryContainer = blend(DarkSurfaceVariant, tint, 0.30f),
+    onSecondaryContainer = White,
     tertiary = accent,
-    background = DarkBackground,
+    background = blend(DarkBackground, tint, 0.10f),
     onBackground = White,
-    surface = DarkSurface,
+    surface = blend(DarkSurface, tint, 0.12f),
     onSurface = White,
-    surfaceVariant = DarkSurfaceVariant,
+    surfaceVariant = blend(DarkSurfaceVariant, tint, 0.14f),
     onSurfaceVariant = LightGray,
     outline = DarkOutline,
     outlineVariant = MidGray,
@@ -42,6 +53,12 @@ private fun scheme(accent: Color): ColorScheme = darkColorScheme(
 val ThemeOptions: List<Pair<String, String>> = listOf(
     "orange" to "Orange",
     "mono" to "Mono",
+    "ocean" to "Océan",
+    "foret" to "Forêt",
+    "coucher" to "Coucher de soleil",
+    "galaxie" to "Galaxie",
+    "framboise" to "Framboise",
+    "or" to "Or",
     "ice" to "Ice",
     "menthe" to "Menthe",
     "violet" to "Violet",
@@ -53,6 +70,12 @@ val ThemeOptions: List<Pair<String, String>> = listOf(
 )
 
 private fun schemeFor(name: String): ColorScheme = when (name) {
+    "ocean" -> scheme(Color(0xFF4FC3F7), Color(0xFF0A3D62))
+    "foret" -> scheme(Color(0xFF81C784), Color(0xFF1B5E20))
+    "coucher" -> scheme(Color(0xFFFFB86B), Color(0xFF6E2B4F))
+    "galaxie" -> scheme(Color(0xFFB388FF), Color(0xFF24146B))
+    "framboise" -> scheme(Color(0xFFFF80AB), Color(0xFF7A1038))
+    "or" -> scheme(Color(0xFFFFD54F), Color(0xFF6B4E00))
     "mono" -> scheme(Color(0xFFF4F4F4))
     "ice" -> scheme(Color(0xFF9CC7FF))
     "menthe" -> scheme(Color(0xFF66E2B3))

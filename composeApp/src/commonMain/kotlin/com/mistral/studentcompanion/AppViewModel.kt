@@ -84,6 +84,9 @@ class AppViewModel(
     private val _isDrive = MutableStateFlow(backend is DriveBackend)
     val isDrive: StateFlow<Boolean> = _isDrive
 
+    private val _driveStatus = MutableStateFlow<String?>(null)
+    val driveStatus: StateFlow<String?> = _driveStatus
+
     fun connectCloud(projectId: String, apiKey: String, bucket: String?, onResult: (Boolean, String?) -> Unit) = scope.launch {
         val candidate = try {
             RestFirebaseBackend(projectId.trim(), apiKey.trim(), bucket?.trim()?.ifBlank { null })
@@ -123,8 +126,10 @@ class AppViewModel(
 
     fun connectDrive(clientId: String, clientSecret: String, onResult: (Boolean, String?) -> Unit) = scope.launch {
         OAuthCodes.pending = null
+        _driveStatus.value = "Ouverture de Google…"
         val redirectUri = oauthListener.start()
         oauthBrowser.open(DriveAuth.authorizeUrl(clientId.trim(), redirectUri))
+        _driveStatus.value = "Autorisation en attente… choisis ton compte dans le navigateur"
         var code: String? = null
         val deadline = System.currentTimeMillis() + 180_000
         while (System.currentTimeMillis() < deadline) {
@@ -134,13 +139,16 @@ class AppViewModel(
         }
         oauthListener.stop()
         if (code == null) {
+            _driveStatus.value = null
             onResult(false, "Connexion Google annulée ou expirée (3 min).")
             return@launch
         }
+        _driveStatus.value = "Échange du code d'autorisation…"
         val token = runCatching {
             DriveAuth.exchange(clientId.trim(), clientSecret.trim(), code, redirectUri)
         }.getOrNull()
         if (token == null) {
+            _driveStatus.value = null
             val detail = com.mistral.studentcompanion.data.OAuthCodes.lastError
             onResult(false, "Google a refusé la connexion : " +
                 (detail ?: "vérifie l'ID client et le secret."))
@@ -151,17 +159,21 @@ class AppViewModel(
         settings.set("drive_refreshToken", token.refreshToken)
         settings.set("drive_accessToken", token.accessToken)
         settings.set("drive_tokenExpiry", (System.currentTimeMillis() + token.expiresInSeconds * 1000).toString())
+        _driveStatus.value = "Accès à ton Drive…"
         val drive = runCatching {
             val d = DriveBackend(clientId.trim(), clientSecret.trim(), settings)
             if (!d.test()) null else d
         }.getOrNull()
         if (drive == null) {
             settings.set("drive_refreshToken", null)
+            _driveStatus.value = null
             onResult(false, "Dossier ALTEGO inaccessible sur ton Drive — réessaie.")
             return@launch
         }
         val previous = backend
+        _driveStatus.value = "Migration de tes données vers le Drive…"
         runCatching { migrateAll(previous, drive, reuploadFiles = previous is LocalFileBackend) }
+        _driveStatus.value = null
         settings.set("cloud_projectId", null)
         settings.set("cloud_apiKey", null)
         settings.set("cloud_bucket", null)

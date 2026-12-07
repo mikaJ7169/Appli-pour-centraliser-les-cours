@@ -192,7 +192,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v2.0.9",
+            "ALTEGO v2.1.0",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -228,6 +228,7 @@ private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
     var clientSecret by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var connecting by remember { mutableStateOf(false) }
+    val driveStatus by viewModel.driveStatus.collectAsState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -278,7 +279,7 @@ private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
             ) {
                 if (connecting) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("  Connexion…")
+                    Text("  " + (driveStatus ?: "Connexion…"))
                 } else Text("Connecter")
             }
         },
@@ -294,6 +295,7 @@ private fun CloudDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
     var bucket by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var connecting by remember { mutableStateOf(false) }
+    val driveStatus by viewModel.driveStatus.collectAsState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
