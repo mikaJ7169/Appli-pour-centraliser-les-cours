@@ -89,24 +89,56 @@ private fun schemeFor(name: String): ColorScheme = when (name) {
 }
 
 private val AppTypography = Typography(
-    displayLarge = TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp),
-    displayMedium = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-    displaySmall = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.5.sp),
-    labelSmall = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp)
+    displayLarge = TextStyle(
+        fontSize = 64.sp, fontWeight = FontWeight.Black, letterSpacing = (-2.5).sp,
+        lineHeight = 66.sp
+    ),
+    displayMedium = TextStyle(
+        fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp,
+        lineHeight = 48.sp
+    ),
+    displaySmall = TextStyle(
+        fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.75).sp,
+        lineHeight = 38.sp
+    ),
+    headlineLarge = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp),
+    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp),
+    headlineSmall = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp),
+    titleLarge = TextStyle(
+        fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp, lineHeight = 27.sp
+    ),
+    titleMedium = TextStyle(
+        fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 23.sp
+    ),
+    titleSmall = TextStyle(
+        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp, lineHeight = 20.sp
+    ),
+    bodyLarge = TextStyle(
+        fontSize = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.2.sp, lineHeight = 24.sp
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 14.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.15.sp, lineHeight = 21.sp
+    ),
+    bodySmall = TextStyle(
+        fontSize = 12.5.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.2.sp, lineHeight = 17.sp
+    ),
+    labelLarge = TextStyle(
+        fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, lineHeight = 18.sp
+    ),
+    labelMedium = TextStyle(
+        fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, lineHeight = 14.sp
+    ),
+    labelSmall = TextStyle(
+        fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp, lineHeight = 13.sp
+    )
 )
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(24.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(34.dp)
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(40.dp)
 )
 
 @Composable

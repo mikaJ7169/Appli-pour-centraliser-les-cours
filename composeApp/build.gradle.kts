@@ -58,8 +58,8 @@ android {
         applicationId = "com.mistral.studentcompanion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 39
-        versionName = "2.1.0"
+        versionCode = 40
+        versionName = "2.1.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -73,7 +73,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "ALTEGO"
-            packageVersion = "2.1.0"
+            packageVersion = "2.1.1"
             description = "ALTEGO — centralisation des cours, emploi du temps et projets"
             vendor = "ALTEGO"
             windows {

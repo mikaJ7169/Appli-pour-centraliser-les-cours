@@ -659,6 +659,17 @@ class AppViewModel(
                 renameCourse(course, newName)
             }
         }
+        // Rattrapage : nettoie les titres d'évaluations hérités contenant un code Rx.xx
+        _exams.value.filter { ex ->
+            ex.title.split(Regex("[\\s/:]+")).any { Regex("^R\\d", RegexOption.IGNORE_CASE).matches(it) }
+        }.forEach { ex ->
+            val cleaned = cleanCourseName(ex.title)
+            if (cleaned.isNotBlank() && cleaned != ex.title) {
+                val updated = ex.copy(title = cleaned)
+                runCatching { put(updated) }
+                _exams.value = _exams.value - ex + updated
+            }
+        }
         val byName = _courses.value.associate {
             shortCourseName(cleanCourseName(it.name)) to it.id
         }.toMutableMap()
@@ -707,7 +718,7 @@ class AppViewModel(
                 val exam = Exam(
                     id = nextIdSafe(examEntities.size),
                     courseId = examCourseId,
-                    title = slot.courseName,
+                    title = cleanCourseName(slot.courseName),
                     timestamp = slot.firstStart,
                     room = slot.room
                 )
@@ -728,7 +739,7 @@ class AppViewModel(
                     val exam = Exam(
                         id = nextIdSafe(examEntities.size + 500),
                         courseId = courseId,
-                        title = event.title,
+                        title = cleanCourseName(event.title),
                         timestamp = event.timestamp,
                         room = event.room
                     )
