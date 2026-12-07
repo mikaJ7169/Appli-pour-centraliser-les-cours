@@ -45,6 +45,7 @@ import com.mistral.studentcompanion.formatDateShort
 import com.mistral.studentcompanion.parseDateOnly
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun WorkScreen(viewModel: AppViewModel, onOpenPeriod: (Long) -> Unit) {
     val periods by viewModel.workPeriods.collectAsState()
