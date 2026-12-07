@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -124,7 +125,7 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                 if (weekMode) Modifier.width(columnWidth) else Modifier.fillMaxWidth()
                             ).padding(horizontal = 3.dp)
                         ) {
-                            Box(Modifier.fillMaxWidth().height(gridHeight)) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().height(gridHeight)) {
                                 for (h in 1 until (lastHour - firstHour)) {
                                     Box(
                                         Modifier
@@ -134,13 +135,31 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                             .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                                     )
                                 }
+                                // Créneaux superposés : répartis en colonnes côte à côte
+                                val sortedEntries = day.entries.sortedBy { it.startMin }
+                                val colOf = mutableMapOf<Long, Int>()
+                                val colsOf = mutableMapOf<Long, Int>()
+                                val colEnds = mutableListOf<Int>()
+                                for (e in sortedEntries) {
+                                    var col = 0
+                                    while (col < colEnds.size && colEnds[col] > e.startMin) col++
+                                    if (col == colEnds.size) colEnds.add(e.endMin) else colEnds[col] = e.endMin
+                                    colOf[e.id] = col
+                                    colsOf[e.id] = 1 + sortedEntries.count {
+                                        it.id != e.id && it.startMin < e.endMin && e.startMin < it.endMin
+                                    }.coerceAtLeast(col + 1)
+                                }
+                                val dayWidth = maxWidth
                                 day.entries.forEach { entry ->
                                     val top = hourHeight * ((entry.startMin - firstHour * 60) / 60f)
                                     val height = hourHeight * ((entry.endMin - entry.startMin) / 60f)
+                                    val cols = colsOf[entry.id] ?: 1
+                                    val col = colOf[entry.id] ?: 0
+                                    val entryWidth = dayWidth / cols
                                     Box(
                                         Modifier
-                                            .fillMaxWidth()
-                                            .offset(y = top)
+                                            .width(entryWidth)
+                                            .offset(x = entryWidth * col, y = top)
                                             .height(height)
                                             .padding(1.dp)
                                             .clip(MaterialTheme.shapes.small)
