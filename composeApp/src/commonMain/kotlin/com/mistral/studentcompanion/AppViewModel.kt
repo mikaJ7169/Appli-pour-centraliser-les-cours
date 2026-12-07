@@ -614,6 +614,39 @@ class AppViewModel(
             importDone++
             _edtProgress.value = (importDone.toFloat() / importTotal).coerceAtMost(1f)
         }
+        // Carte des codes Rx.xx -> nom complet de matière déduit du fichier :
+        // corrige et fusionne les anciennes matières nommées seulement "R3.01" etc.
+        val allNames = result.weeklySlots.map { it.courseName } + result.oneOffEvents.map { it.title }
+        val rCodeMap = mutableMapOf<String, String>()
+        for (rawName in allNames) {
+            val toks = rawName.split(Regex("[\\s/:]+")).filter { it.isNotBlank() }
+            val rTok = toks.firstOrNull { Regex("^R\\d", RegexOption.IGNORE_CASE).matches(it) }?.uppercase()
+                ?: continue
+            val key = shortCourseName(cleanCourseName(rawName)).ifBlank { rawName }
+            if (key.isNotBlank() && key != rTok) rCodeMap.putIfAbsent(rTok, key)
+        }
+        for (course in _courses.value.toList()) {
+            val newName = rCodeMap[course.name.uppercase()] ?: continue
+            val target = _courses.value.firstOrNull {
+                it.id != course.id && it.name.equals(newName, ignoreCase = true)
+            }
+            if (target != null) {
+                _documents.value.filter { it.courseId == course.id }.forEach { d ->
+                    val nd = d.copy(courseId = target.id)
+                    runCatching { put(nd) }
+                    _documents.value = _documents.value - d + nd
+                }
+                _schedule.value.filter { it.courseId == course.id }.forEach { sl ->
+                    val ns = sl.copy(courseId = target.id)
+                    runCatching { put(ns) }
+                    _schedule.value = _schedule.value - sl + ns
+                }
+                runCatching { remove(course) }
+                _courses.value = _courses.value - course
+            } else {
+                renameCourse(course, newName)
+            }
+        }
         val byName = _courses.value.associate {
             shortCourseName(cleanCourseName(it.name)) to it.id
         }.toMutableMap()
@@ -622,7 +655,10 @@ class AppViewModel(
         // collection en une seule requête (rapide même sur Google Drive).
         val newCourses = mutableListOf<Course>()
         fun courseIdFor(name: String): Long {
-            val key = shortCourseName(cleanCourseName(name)).ifBlank { name }
+            val toks = name.split(Regex("[\\s/:]+"))
+            val rTok = toks.firstOrNull { Regex("^R\\d", RegexOption.IGNORE_CASE).matches(it) }?.uppercase()
+            var key = shortCourseName(cleanCourseName(name)).ifBlank { name }
+            if (rTok != null && rCodeMap[rTok] != null) key = rCodeMap[rTok]!!
             return byName.getOrPut(key) {
                 val id = runCatching { backend.nextId() }.getOrDefault(System.currentTimeMillis() + newCourses.size)
                 val course = Course(id = id, name = key)

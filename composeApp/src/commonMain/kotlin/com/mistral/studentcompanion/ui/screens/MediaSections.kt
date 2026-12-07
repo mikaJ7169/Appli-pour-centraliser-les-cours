@@ -103,6 +103,24 @@ fun FolderBrowser(
     val extraFolders = remember { mutableStateListOf<String>() }
     val uniqueFolders = (listOf("Général") + folders + extraFolders).distinct()
 
+    var currentFolder by remember { mutableStateOf(selectedFolder) }
+    androidx.compose.runtime.LaunchedEffect(selectedFolder) { currentFolder = selectedFolder }
+
+    fun childFolders(parent: String): List<String> {
+        val prefix = if (parent == "Général") "" else "$parent/"
+        return uniqueFolders.filter { f ->
+            if (f == "Général") return@filter false
+            if (prefix.isEmpty()) !f.contains('/')
+            else f.startsWith(prefix) && f.removePrefix(prefix).isNotEmpty() &&
+                !f.removePrefix(prefix).contains('/')
+        }
+    }
+
+    fun navigate(folder: String) {
+        currentFolder = folder
+        onSelectFolder(folder)
+    }
+
     Column {
         Text("Dossiers", style = MaterialTheme.typography.titleMedium)
         Row(
@@ -110,17 +128,26 @@ fun FolderBrowser(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(vertical = 8.dp)
+                .padding(vertical = 4.dp)
         ) {
-            uniqueFolders.forEach { folder ->
-                FolderChip(
-                    label = folder,
-                    selected = selectedFolder == folder,
-                    onClick = { onSelectFolder(folder) },
-                    onLongClick = if (folder != "Général") {
-                        { folderToDelete = folder }
-                    } else null
-                )
+            FolderChip(
+                label = "Général",
+                selected = currentFolder == "Général",
+                onClick = { navigate("Général") },
+                onLongClick = null
+            )
+            if (currentFolder != "Général") {
+                var acc = ""
+                currentFolder.split('/').forEach { segment ->
+                    acc = if (acc.isEmpty()) segment else "$acc/$segment"
+                    val target = acc
+                    FolderChip(
+                        label = segment,
+                        selected = true,
+                        onClick = { navigate(target) },
+                        onLongClick = null
+                    )
+                }
             }
             FolderChip(
                 label = "+ Dossier",
@@ -128,6 +155,25 @@ fun FolderBrowser(
                 onClick = { showAddFolder = true },
                 onLongClick = null
             )
+        }
+        val children = childFolders(currentFolder)
+        if (children.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(bottom = 4.dp)
+            ) {
+                children.forEach { folder ->
+                    FolderChip(
+                        label = if (currentFolder == "Général") folder else folder.removePrefix("$currentFolder/"),
+                        selected = false,
+                        onClick = { navigate(folder) },
+                        onLongClick = { folderToDelete = folder }
+                    )
+                }
+            }
         }
 
         if (items.isEmpty()) {
@@ -235,8 +281,17 @@ fun FolderBrowser(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onDeleteFolder(folder)
-                    extraFolders.remove(folder)
+                    // Supprime le sous-arbre : les dossiers descendants en premier
+                    // pour que leurs fichiers remontent progressivement vers le parent.
+                    val subtree = uniqueFolders
+                        .filter { it == folder || it.startsWith("$folder/") }
+                        .sortedByDescending { it.count { c -> c == '/' } }
+                    subtree.forEach { onDeleteFolder(it) }
+                    extraFolders.removeAll(subtree.toSet())
+                    if (currentFolder == folder || currentFolder.startsWith("$folder/")) {
+                        val parent = folder.substringBeforeLast('/').ifBlank { "Général" }
+                        navigate(parent)
+                    }
                     folderToDelete = null
                 }) { Text("Supprimer") }
             },
@@ -251,8 +306,9 @@ fun FolderBrowser(
             existing = uniqueFolders,
             onDismiss = { showAddFolder = false },
             onConfirm = { name ->
-                extraFolders.add(name)
-                onAddFolder(name)
+                val child = if (currentFolder == "Général") name else "$currentFolder/$name"
+                extraFolders.add(child)
+                onAddFolder(child)
                 showAddFolder = false
             }
         )
