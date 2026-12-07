@@ -215,8 +215,8 @@ private fun CourseCard(
     selectionMode: Boolean,
     onToggleSelect: () -> Unit,
     onLongPress: () -> Unit,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpen: () -> Unit
 ) {
     androidx.compose.material3.Surface(
         modifier = modifier
