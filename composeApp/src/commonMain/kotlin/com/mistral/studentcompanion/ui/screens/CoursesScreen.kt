@@ -38,8 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.mistral.studentcompanion.AppViewModel
 import com.mistral.studentcompanion.data.Course
 
-@OptIn(ExperimentalMaterial3Api::class)
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CoursesScreen(viewModel: AppViewModel, onOpenCourse: (Long) -> Unit) {
     val courses by viewModel.courses.collectAsState()
