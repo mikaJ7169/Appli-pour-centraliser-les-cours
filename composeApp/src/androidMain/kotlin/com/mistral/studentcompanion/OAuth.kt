@@ -22,11 +22,13 @@ class AndroidOAuthListener : OAuthListener {
 
     override fun start(): String {
         stop()
-        server = ServerSocket(8357, 5, java.net.InetAddress.getLoopbackAddress())
+        runCatching {
+            server = ServerSocket(8357, 5, java.net.InetAddress.getByName("127.0.0.1"))
+        }
         thread = Thread {
-            runCatching {
-                while (OAuthCodes.pending == null) {
-                    val socket = server?.accept() ?: break
+            while (OAuthCodes.pending == null) {
+                val socket = runCatching { server?.accept() }.getOrNull() ?: break
+                runCatching {
                     socket.soTimeout = 5000
                     val line = runCatching {
                         socket.getInputStream().bufferedReader().readLine()
@@ -39,19 +41,17 @@ class AndroidOAuthListener : OAuthListener {
                         if (code.isNotBlank() && !code.contains(" ")) OAuthCodes.pending = code
                     }
                     val body = "Connexion Google reussie. Tu peux fermer cet onglet et revenir dans ALTEGO."
-                    runCatching {
-                        socket.getOutputStream().write(
-                            ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                                "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
-                                .toByteArray()
-                        )
-                        socket.getOutputStream().flush()
-                    }
-                    runCatching { socket.close() }
+                    socket.getOutputStream().write(
+                        ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                            "Content-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n" + body)
+                            .toByteArray()
+                    )
+                    socket.getOutputStream().flush()
                 }
+                runCatching { socket.close() }
             }
         }.also { it.isDaemon = true; it.start() }
-        return "http://localhost:8357/callback"
+        return "http://127.0.0.1:8357/callback"
     }
 
     override fun stop() {

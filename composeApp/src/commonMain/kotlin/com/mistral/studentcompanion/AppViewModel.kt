@@ -184,6 +184,20 @@ class AppViewModel(
         onResult(true, null)
     }
 
+    /**
+     * Plan B de connexion Google Drive : si le navigateur n'arrive pas à joindre
+     * la page de retour, l'utilisateur copie l'adresse de la page bloquée
+     * (elle contient le code d'autorisation) et la colle dans l'appli.
+     */
+    fun provideDriveCode(link: String): Boolean {
+        val code = Regex("code=([^&\s]+)").find(link)?.groupValues?.get(1)
+            ?: return false
+        val decoded = java.net.URLDecoder.decode(code, Charsets.UTF_8)
+        if (decoded.isBlank()) return false
+        com.mistral.studentcompanion.data.OAuthCodes.pending = decoded
+        return true
+    }
+
     fun disconnectCloud() {
         scope.launch {
             settings.set("cloud_projectId", null)

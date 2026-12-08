@@ -192,7 +192,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "ALTEGO v2.2.1",
+            "ALTEGO v2.2.2",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -256,6 +256,33 @@ private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
                     singleLine = true
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (connecting) {
+                    var pasted by remember { mutableStateOf("") }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Si la page blanche ne s'affiche pas dans le navigateur : " +
+                            "copie l'adresse complète de la page bloquée (menu ⋮ → Copier le lien) " +
+                            "et colle-la ci-dessous.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = pasted,
+                        onValueChange = { pasted = it },
+                        label = { Text("Coller le lien de la page bloquée") },
+                        singleLine = true
+                    )
+                    TextButton(
+                        onClick = {
+                            if (viewModel.provideDriveCode(pasted)) {
+                                pasted = ""
+                            } else {
+                                error = "Aucun code trouvé dans ce lien."
+                            }
+                        },
+                        enabled = pasted.isNotBlank()
+                    ) { Text("Utiliser ce lien") }
+                }
             }
         },
         confirmButton = {
@@ -283,7 +310,11 @@ private fun DriveDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
                 } else Text("Connecter")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+        dismissButton = {
+            TextButton(onClick = {
+                connecting = false
+                onDismiss()
+            }) { Text("Annuler") } }
     )
 }
 
