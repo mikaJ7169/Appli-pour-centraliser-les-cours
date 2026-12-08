@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PostAdd
+import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
@@ -147,6 +148,16 @@ fun WorkDetailScreen(viewModel: AppViewModel, periodId: Long, onBack: () -> Unit
             }) {
                 Icon(Icons.Filled.UploadFile, contentDescription = null)
                 Text("  Fichier", style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(onClick = {
+                viewModel.files.pickMultipleFiles { files ->
+                    if (period != null && files.isNotEmpty()) {
+                        viewModel.attachWorkFiles(period, selectedFolder, files)
+                    }
+                }
+            }) {
+                Icon(Icons.Filled.DriveFolderUpload, contentDescription = null)
+                Text("  Fichiers (multi)", style = MaterialTheme.typography.labelLarge)
             }
             FilledTonalButton(onClick = { showAddNote = true }) {
                 Icon(Icons.Filled.PostAdd, contentDescription = null)

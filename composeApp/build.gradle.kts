@@ -58,8 +58,8 @@ android {
         applicationId = "com.mistral.studentcompanion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 41
-        versionName = "2.1.2"
+        versionCode = 42
+        versionName = "2.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -73,7 +73,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "ALTEGO"
-            packageVersion = "2.1.2"
+            packageVersion = "2.2.0"
             description = "ALTEGO — centralisation des cours, emploi du temps et projets"
             vendor = "ALTEGO"
             windows {
@@ -81,6 +81,7 @@ compose.desktop {
                 shortcut = true
                 upgradeUuid = "6f9a2c4e-8b3d-4f7a-9c21-0a1b2c3d4e5f"
                 menuGroup = "ALTEGO"
+                iconFile.set(project.file("icons/altego.ico"))
             }
         }
     }

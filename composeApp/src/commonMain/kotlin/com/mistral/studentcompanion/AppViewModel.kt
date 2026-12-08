@@ -544,6 +544,56 @@ class AppViewModel(
     private val _edtProgress = MutableStateFlow<Float?>(null)
     val edtProgress: StateFlow<Float?> = _edtProgress
 
+    fun attachCourseFiles(course: Course, folder: String, files: List<Pair<ByteArray, String>>) = scope.launch {
+        if (files.isEmpty()) return@launch
+        var ok = 0
+        val docs = mutableListOf<CourseDocument>()
+        for ((bytes, fileName) in files) {
+            val ext = fileName.substringAfterLast('.', "bin")
+            val url = uploadFileOrReport("course_${System.currentTimeMillis()}.$ext", bytes)
+            if (url.isBlank()) continue
+            docs.add(
+                CourseDocument(
+                    courseId = course.id,
+                    kind = "file",
+                    folder = folder,
+                    title = fileName,
+                    fileUrl = url
+                )
+            )
+            ok++
+        }
+        if (docs.isNotEmpty()) runCatching { putBatch(com.mistral.studentcompanion.data.Kind.DOCUMENT, docs.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
+        refresh()
+        _uploadError.value = if (ok == files.size) null
+        else "${files.size - ok} fichier(s) sur ${files.size} n'ont pas pu être importés."
+    }
+
+    fun attachWorkFiles(period: WorkPeriod, folder: String, files: List<Pair<ByteArray, String>>) = scope.launch {
+        if (files.isEmpty()) return@launch
+        var ok = 0
+        val items = mutableListOf<WorkItem>()
+        for ((bytes, fileName) in files) {
+            val ext = fileName.substringAfterLast('.', "bin")
+            val url = uploadFileOrReport("work_${System.currentTimeMillis()}.$ext", bytes)
+            if (url.isBlank()) continue
+            items.add(
+                WorkItem(
+                    periodId = period.id,
+                    kind = "file",
+                    folder = folder,
+                    title = fileName,
+                    fileUrl = url
+                )
+            )
+            ok++
+        }
+        if (items.isNotEmpty()) runCatching { putBatch(com.mistral.studentcompanion.data.Kind.WORK_ITEM, items.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
+        refresh()
+        _uploadError.value = if (ok == files.size) null
+        else "${files.size - ok} fichier(s) sur ${files.size} n'ont pas pu être importés."
+    }
+
     fun clearImportedSchedule(onDone: () -> Unit = {}) = scope.launch {
         if (!_clearing.compareAndSet(expect = false, update = true)) {
             onDone()

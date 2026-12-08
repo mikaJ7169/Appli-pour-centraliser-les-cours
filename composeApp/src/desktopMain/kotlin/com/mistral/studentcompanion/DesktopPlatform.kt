@@ -62,6 +62,20 @@ class DesktopFileGateway : FileGateway {
             onResult(file?.let { runCatching { it.readBytes() }.getOrNull() }, file?.name)
         }
     }
+
+    override fun pickMultipleFiles(onResult: (List<Pair<ByteArray, String>>) -> Unit) {
+        SwingUtilities.invokeLater {
+            val chooser = JFileChooser()
+            chooser.isMultiSelectionEnabled = true
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                onResult(chooser.selectedFiles.mapNotNull { f ->
+                    runCatching { f.readBytes() to f.name }.getOrNull()
+                })
+            } else {
+                onResult(emptyList())
+            }
+        }
+    }
 }
 
 class DesktopNotifier : com.mistral.studentcompanion.platform.Notifier {

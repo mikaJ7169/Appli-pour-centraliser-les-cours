@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PostAdd
+import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
@@ -104,6 +105,16 @@ fun CourseDetailScreen(viewModel: AppViewModel, courseId: Long, onBack: () -> Un
             }) {
                 Icon(Icons.Filled.UploadFile, contentDescription = null)
                 Text("  Fichier", style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(onClick = {
+                viewModel.files.pickMultipleFiles { files ->
+                    if (course != null && files.isNotEmpty()) {
+                        viewModel.attachCourseFiles(course, selectedFolder, files)
+                    }
+                }
+            }) {
+                Icon(Icons.Filled.DriveFolderUpload, contentDescription = null)
+                Text("  Fichiers (multi)", style = MaterialTheme.typography.labelLarge)
             }
             FilledTonalButton(onClick = { showAddNote = true }) {
                 Icon(Icons.Filled.PostAdd, contentDescription = null)

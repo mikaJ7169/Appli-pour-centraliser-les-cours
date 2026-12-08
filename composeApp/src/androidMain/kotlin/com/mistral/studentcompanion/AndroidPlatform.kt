@@ -40,6 +40,7 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
         var pendingImage: ((ByteArray?) -> Unit)? = null
         var pendingMedia: ((ByteArray?, Boolean, String) -> Unit)? = null
         var pendingFile: ((ByteArray?, String?) -> Unit)? = null
+        var pendingMultiple: ((List<Pair<ByteArray, String>>) -> Unit)? = null
         private const val CAPTURE_NAME = "pending_capture.jpg"
     }
 
@@ -74,6 +75,24 @@ class AndroidFileGateway(private val activity: ComponentActivity) : FileGateway 
         } else {
             cb?.invoke(null, null)
         }
+    }
+
+    private val openMultiple = activity.registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val cb = pendingMultiple
+        pendingMultiple = null
+        val files = uris.mapNotNull { uri ->
+            val bytes = uriBytes(uri) ?: return@mapNotNull null
+            val name = displayNameOf(uri) ?: "fichier"
+            bytes to name
+        }
+        cb?.invoke(files)
+    }
+
+    override fun pickMultipleFiles(onResult: (List<Pair<ByteArray, String>>) -> Unit) {
+        pendingMultiple = onResult
+        activity.runOnUiThread { openMultiple.launch(arrayOf("*/*")) }
     }
 
     private fun pictureBytes(): ByteArray? = runCatching {
