@@ -190,7 +190,7 @@ class AppViewModel(
      * (elle contient le code d'autorisation) et la colle dans l'appli.
      */
     fun provideDriveCode(link: String): Boolean {
-        val code = Regex("code=([^&\s]+)").find(link)?.groupValues?.get(1)
+        val code = Regex("code=([^&\\s]+)").find(link)?.groupValues?.get(1)
             ?: return false
         val decoded = java.net.URLDecoder.decode(code, Charsets.UTF_8)
         if (decoded.isBlank()) return false
