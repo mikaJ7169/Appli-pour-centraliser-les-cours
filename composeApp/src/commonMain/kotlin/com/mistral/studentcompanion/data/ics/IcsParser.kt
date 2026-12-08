@@ -179,7 +179,15 @@ object IcsParser {
         }
 
         // Événement daté (occurrence unique) : conservé tel quel, heure réelle.
-        oneOff.add(OneOffEvent(title = summary, timestamp = start, room = location))
+        val endMillis = start + durationMin * 60000L
+        oneOff.add(
+            OneOffEvent(
+                title = summary,
+                timestamp = start,
+                endTimestamp = endMillis,
+                room = location
+            )
+        )
         return true
     }
 }

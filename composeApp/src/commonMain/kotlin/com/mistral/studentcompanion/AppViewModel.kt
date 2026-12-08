@@ -563,7 +563,7 @@ class AppViewModel(
             )
             ok++
         }
-        if (docs.isNotEmpty()) runCatching { putBatch(com.mistral.studentcompanion.data.Kind.DOCUMENT, docs.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
+        if (docs.isNotEmpty()) runCatching { backend.putBatch(com.mistral.studentcompanion.data.Kind.DOCUMENT, docs.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
         refresh()
         _uploadError.value = if (ok == files.size) null
         else "${files.size - ok} fichier(s) sur ${files.size} n'ont pas pu être importés."
@@ -588,7 +588,7 @@ class AppViewModel(
             )
             ok++
         }
-        if (items.isNotEmpty()) runCatching { putBatch(com.mistral.studentcompanion.data.Kind.WORK_ITEM, items.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
+        if (items.isNotEmpty()) runCatching { backend.putBatch(com.mistral.studentcompanion.data.Kind.WORK_ITEM, items.map { com.mistral.studentcompanion.data.entityToMap(it) }) }
         refresh()
         _uploadError.value = if (ok == files.size) null
         else "${files.size - ok} fichier(s) sur ${files.size} n'ont pas pu être importés."
