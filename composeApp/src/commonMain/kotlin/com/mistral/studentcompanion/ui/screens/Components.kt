@@ -26,7 +26,8 @@ fun HeroHeader(
     eyebrow: String,
     title: String,
     subtitle: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     androidx.compose.foundation.layout.Column(modifier.fillMaxWidth().fadeIn(650)) {
         androidx.compose.material3.Text(
@@ -34,20 +35,21 @@ fun HeroHeader(
             style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
             color = androidx.compose.material3.MaterialTheme.colorScheme.primary
         )
-        androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
         androidx.compose.material3.Text(
             title,
-            style = androidx.compose.material3.MaterialTheme.typography.displaySmall
+            style = if (compact) androidx.compose.material3.MaterialTheme.typography.headlineLarge
+            else androidx.compose.material3.MaterialTheme.typography.displaySmall
         )
         if (subtitle != null) {
-            androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
             androidx.compose.material3.Text(
                 subtitle,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(20.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(if (compact) 10.dp else 20.dp))
     }
 }
 

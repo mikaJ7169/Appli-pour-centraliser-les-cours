@@ -84,10 +84,11 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 8.dp)) {
             HeroHeader(
                 eyebrow = "Organisation",
-                title = "Emploi du temps"
+                title = "Emploi du temps",
+                compact = true
             )
 
             edtProgress?.let { progress ->
@@ -103,17 +104,25 @@ fun ScheduleScreen(viewModel: AppViewModel) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(
                     "creneaux" to "Créneaux",
                     "evaluations" to "Évaluations",
                     "rappels" to "Rappels"
                 ).forEach { (key, label) ->
-                    FilterChip(selected = section == key, onClick = { section = key }, label = { Text(label) })
+                    FilterChip(
+                        selected = section == key,
+                        onClick = { section = key },
+                        label = {
+                            Text(label, maxLines = 1, softWrap = false,
+                                style = MaterialTheme.typography.labelLarge)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
             androidx.compose.animation.Crossfade(
                 targetState = section,
