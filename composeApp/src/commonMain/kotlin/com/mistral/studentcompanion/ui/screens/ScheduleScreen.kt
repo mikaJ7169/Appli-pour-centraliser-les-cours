@@ -318,7 +318,10 @@ private fun SlotsSection(
                     id = ex.id,
                     title = com.mistral.studentcompanion.displayCourseLabel(ex.title),
                     startMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp),
-                    endMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp) + 90,
+                    endMin = com.mistral.studentcompanion.minutesOfDay(ex.timestamp) +
+                        (if (ex.endTimestamp > ex.timestamp) {
+                            ((ex.endTimestamp - ex.timestamp) / 60000L).toInt().coerceIn(30, 480)
+                        } else 90),
                     room = ex.room,
                     isExam = true,
                     isVisio = false

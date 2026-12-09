@@ -145,8 +145,11 @@ fun TimetableGrid(days: List<GridDay>, weekMode: Boolean) {
                                     while (col < colEnds.size && colEnds[col] > e.startMin) col++
                                     if (col == colEnds.size) colEnds.add(e.endMin) else colEnds[col] = e.endMin
                                     colOf[e.id] = col
+                                    // Ne se met en colonnes que si le chevauchement est réel
+                                    // (au moins 15 minutes en commun avec un autre créneau).
                                     colsOf[e.id] = 1 + sortedEntries.count {
-                                        it.id != e.id && it.startMin < e.endMin && e.startMin < it.endMin
+                                        it.id != e.id &&
+                                            it.startMin < e.endMin - 14 && e.startMin < it.endMin - 14
                                     }.coerceAtLeast(col + 1)
                                 }
                                 val dayWidth = maxWidth

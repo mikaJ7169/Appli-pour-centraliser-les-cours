@@ -32,8 +32,7 @@ fun entityToMap(value: Any): Map<String, Any?> = when (value) {
     )
     is Exam -> mapOf(
         "id" to value.id, "courseId" to value.courseId, "title" to value.title,
-        "timestamp" to value.timestamp, "room" to value.room
-    )
+        "timestamp" to value.timestamp, "room" to value.room, "endTimestamp" to value.endTimestamp)
     is Reminder -> mapOf(
         "id" to value.id, "title" to value.title, "message" to value.message,
         "timestamp" to value.timestamp, "examId" to value.examId
@@ -95,7 +94,8 @@ fun examFromMap(m: Map<String, Any?>) = Exam(
     courseId = m["courseId"] as? Long ?: 0L,
     title = m["title"] as? String ?: "",
     timestamp = m["timestamp"] as? Long ?: 0L,
-    room = m["room"] as? String ?: ""
+    room = m["room"] as? String ?: "",
+    endTimestamp = m["endTimestamp"] as? Long ?: 0L
 )
 
 fun reminderFromMap(m: Map<String, Any?>) = Reminder(

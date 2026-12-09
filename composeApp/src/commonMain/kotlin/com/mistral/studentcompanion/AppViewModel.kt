@@ -806,7 +806,8 @@ class AppViewModel(
                     courseId = examCourseId,
                     title = cleanCourseName(slot.courseName),
                     timestamp = slot.firstStart,
-                    room = slot.room
+                    room = slot.room,
+                    endTimestamp = slot.firstStart + (slot.endMinutes - slot.startMinutes) * 60000L
                 )
                 examEntities.add(exam)
                 ExamPlanner.revisionRemindersFor(exam, courseName).forEach { base ->
@@ -827,7 +828,8 @@ class AppViewModel(
                         courseId = courseId,
                         title = cleanCourseName(event.title),
                         timestamp = event.timestamp,
-                        room = event.room
+                        room = event.room,
+                        endTimestamp = event.endTimestamp
                     )
                     examEntities.add(exam)
                     ExamPlanner.revisionRemindersFor(exam, courseName).forEach { base ->

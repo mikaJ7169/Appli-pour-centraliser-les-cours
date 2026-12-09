@@ -40,7 +40,8 @@ data class Exam(
     val courseId: Long,
     val title: String,
     val timestamp: Long,
-    val room: String = ""
+    val room: String = "",
+    val endTimestamp: Long = 0L
 )
 
 data class Reminder(
