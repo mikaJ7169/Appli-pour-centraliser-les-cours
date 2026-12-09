@@ -116,8 +116,10 @@ object IcsParser {
                 full.groupValues[6].toInt()
             )
             if (full.groupValues[7] == "Z") {
+                // Les champs ont été interprétés comme heure LOCALE ; l'instant
+                // correspondant à l'heure UTC indiquée s'obtient en AJOUTANT le fuseau.
                 val offset = TimeZone.getDefault().getOffset(cal.timeInMillis)
-                return cal.timeInMillis - offset
+                return cal.timeInMillis + offset
             }
             return cal.timeInMillis
         }
