@@ -348,6 +348,28 @@ class AppViewModel(
 
     init {
         refresh()
+        maybeImportDefaultEdt()
+    }
+
+    /**
+     * Au premier lancement (ou sur un nouvel appareil sans EDT), importe
+     * automatiquement l'EDT de base embarqué. Si un EDT existe déjà (local ou
+     * Drive), rien ne change — l'utilisateur reste maître de ses données et peut
+     * remplacer l'EDT via Vider tout l'EDT puis Importer un fichier .ics à jour.
+     */
+    private fun maybeImportDefaultEdt() = scope.launch {
+        if (settings.get("defaultEdtImported") == "done") return@launch
+        delay(2000)
+        if (_schedule.value.isNotEmpty() || _oneOffEvents.value.isNotEmpty()) {
+            settings.set("defaultEdtImported", "done")
+            return@launch
+        }
+        runCatching {
+            importIcs(
+                com.mistral.studentcompanion.data.ics.DefaultEdt.content.encodeToByteArray()
+            ) { _, _, _, _ -> }
+        }
+        settings.set("defaultEdtImported", "done")
     }
 
     fun documentsFor(courseId: Long) = _documents
