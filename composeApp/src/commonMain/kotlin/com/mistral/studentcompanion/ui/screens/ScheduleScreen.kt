@@ -105,21 +105,36 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             }
 
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 listOf(
                     "creneaux" to "Créneaux",
                     "evaluations" to "Évaluations",
                     "rappels" to "Rappels"
                 ).forEach { (key, label) ->
-                    FilterChip(
-                        selected = section == key,
+                    val selected = section == key
+                    Surface(
                         onClick = { section = key },
-                        label = {
-                            Text(label, maxLines = 1, softWrap = false,
-                                style = MaterialTheme.typography.labelLarge)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                        modifier = Modifier.weight(1f),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Text(
+                            label,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp)
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))

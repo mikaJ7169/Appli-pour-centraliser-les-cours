@@ -685,6 +685,8 @@ class AppViewModel(
             }
             _reminders.value.filter { it.examId != null || isImportedReminderTitle(it.title) }
                 .forEach { notifier.cancel(it) }
+            // Permet à l'EDT de base de se réimporter automatiquement au prochain lancement.
+            settings.set("defaultEdtImported", null)
             refresh()
         } finally {
             _clearing.value = false
